@@ -37,6 +37,8 @@ command /heart [<text>] [<text>]:
 			add 1 to {progression::hearts::%{_t}'s uuid%}
 			hpSync({_t})
 			heal {_t} by 1
+			play sound "entity.player.levelup" with volume 1.2 to {_t}
+			play sound "block.beacon.activate" with volume 0.8 to {_t}
 			broadcast "&d&l[NAMI] &e&l%{_t}% &d&lwon today's event: &c&l+1 HEART!"
 			stop
 		else if arg-1 is "take":
@@ -52,6 +54,9 @@ command /heart [<text>] [<text>]:
 				stop
 			remove 1 from {progression::hearts::%{_t}'s uuid%}
 			hpSync({_t})
+			play sound "block.glass.break" with volume 1 to {_t}
+			play sound "entity.wither.hurt" with volume 0.5 to {_t}
+			send "&c[NAMI] A bonus heart was taken from you." to {_t}
 			send "&eRemoved 1 bonus heart from %{_t}%." to executor
 			stop
 		else if arg-1 is "check":

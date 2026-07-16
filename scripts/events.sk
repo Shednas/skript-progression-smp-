@@ -321,8 +321,11 @@ function qFinish(p: player, id: integer):
 		add {questpool::%{_id}%::xp} to level of {_p}
 		send "&b[NAMI] +%{questpool::%{_id}%::xp}% XP levels!" to {_p}
 	if {questpool::%{_id}%::tier} is "legendary":
+		play sound "entity.player.levelup" with volume 1.2 to {_p}
+		play sound "entity.ender_dragon.growl" with volume 0.4 to {_p}
 		broadcast "&5&l[NAMI] LEGENDARY! &d%{_p}% &fcompleted &5&l%{questpool::%{_id}%::name}% &fand claimed &b%{questpool::%{_id}%::reward::*}%&f!"
 	else:
+		play sound "entity.player.levelup" with volume 1 to {_p}
 		broadcast "&a[NAMI] &e%{_p}% &7completed the quest &f%{questpool::%{_id}%::name}% &7and earned &b%{questpool::%{_id}%::reward::*}%&7."
 	set {_slot} to ""
 	loop {activequests::%{_u}%::*}:
@@ -571,3 +574,38 @@ on break:
 			delete {worldreward::original_block}
 			delete {worldreward::type}
 			delete {worldreward::prize}
+
+# Testing: complete or uncomplete a quest by name for yourself.
+# Usage: /testquest complete <quest name>
+#        /testquest uncomplete <quest name>
+command /testquest <text> <text>:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		set {_action} to arg-1
+		set {_name} to arg-2
+		set {_u} to "%player's uuid%"
+		# find the quest id whose name matches (case-insensitive)
+		set {_id} to 0
+		loop 27 times:
+			if {questpool::%loop-value%::name} is set:
+				if "%{questpool::%loop-value%::name}%" is "%{_name}%":
+					set {_id} to loop-value
+		if {_id} is 0:
+			send "&cNo quest named '%{_name}%'. Names are case-sensitive; check /quest." to player
+			stop
+		if {_action} is "complete":
+			if {questdone::%{_u}%::%{_id}%} is set:
+				send "&eYou have already completed that quest." to player
+				stop
+			qFinish(player, {_id})
+			send "&aForce-completed '%{questpool::%{_id}%::name}%'." to player
+		else if {_action} is "uncomplete":
+			if {questdone::%{_u}%::%{_id}%} is not set:
+				send "&eThat quest is not marked complete." to player
+				stop
+			delete {questdone::%{_u}%::%{_id}%}
+			delete {questprog::%{_u}%::%{_id}%}
+			send "&aUnmarked '%{questpool::%{_id}%::name}%'. It can be earned again." to player
+		else:
+			send "&cUse: /testquest complete <name>  or  /testquest uncomplete <name>" to player

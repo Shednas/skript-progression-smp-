@@ -1,13 +1,13 @@
 # Commands
 
-All admin commands use the `progression.admin` permission unless noted.
-Player commands need no permission.
+Player commands need no permission. Admin commands use the
+`progression.admin` permission unless noted.
 
 ## Players
 
 | Command | What it does |
 |---|---|
-| `/quest` | Open your quest menu (9 active quests, rotate as you finish them). |
+| `/quest` | Open your quest menu (9 active quests that rotate as you finish them). |
 | `/bounty` | Show the kill-bounty leaderboard and each hunter's reward. |
 | `/bossreward [day]` | List boss loot for every day, or a single day. |
 | `/syncrelic` | Re-grant today's relic if you finished both daily tasks but never received it (op-gated safety net). |
@@ -39,3 +39,12 @@ Player commands need no permission.
 | `/relic <type>` | Give yourself a relic. Types: speed, strength, haste, jump, resist, regen, fire. |
 | `/worldreward start` | Spawn a buried world-reward now. |
 | `/worldreward stop` | Remove the active world-reward. |
+
+### Testing / debug
+| Command | What it does |
+|---|---|
+| `/resetme [player]` | Wipe your (or a player's) daily tasks, quests, and bounty, then re-roll fresh quests. |
+| `/completetasks [player]` | Instantly finish both of today's daily tasks (grants rewards and the daily relic). |
+| `/testquest complete <name>` | Force-complete a quest by name. |
+| `/testquest uncomplete <name>` | Un-mark a completed quest so it can be earned again. |
+| `/addbounty <amount> [player]` | Put a bounty of that size on a player (use a second account to test the payout). |

@@ -314,3 +314,6 @@ command /day [<text>] [<text>]:
 			stop
 		set {progression::day} to {_d}
 		broadcast "&6&l[NAMI] &e&l%gpTierName({_d})% &6&lIS NOW UNLOCKED!"
+		loop all players:
+			play sound "entity.player.levelup" with volume 1 to loop-player
+			play sound "block.note_block.pling" with volume 1 to loop-player

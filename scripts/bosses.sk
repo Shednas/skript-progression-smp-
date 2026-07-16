@@ -90,8 +90,13 @@ function spawnBoss(p: player):
 	set {_loc} to location of {_p}
 	add (cos({_angle}) * {_dist}) to x-coordinate of {_loc}
 	add (sin({_angle}) * {_dist}) to z-coordinate of {_loc}
-	set {_loc} to location at highest block at {_loc}
-	add 1 to y-coordinate of {_loc}
+	if {_env} is "nether":
+		# highest block in the Nether is the bedrock roof, so keep the
+		# player's own height instead of snapping to the surface.
+		set y-coordinate of {_loc} to y-coordinate of location of {_p}
+	else:
+		set {_loc} to location at highest block at {_loc}
+		add 1 to y-coordinate of {_loc}
 	strike lightning effect at {_loc}
 
 	set {_hp} to 100
@@ -108,8 +113,7 @@ function spawnBoss(p: player):
 			set main hand of event-entity to {_sw}
 			set {_boss} to event-entity
 	else if {_key} is "spearman":
-		set {_sp} to wooden sword
-		set name of {_sp} to "&fWooden Spear"
+		set {_sp} to wooden spear
 		enchant {_sp} with knockback 2
 		spawn a zombie at {_loc}:
 			set helmet of event-entity to leather helmet
@@ -213,6 +217,26 @@ function spawnBoss(p: player):
 	set {_bz} to rounded z-coordinate of {_loc}
 	send title "&c&lBOSS RISEN" with subtitle bossName({_key}) to {_p} for 1 second
 	send "&c[NAMI] %bossName({_key})% &chas risen near X %{_bx}%, Z %{_bz}%." to {_p}
+	bossSting({_key}, {_p})
+
+# Short signature sound when a boss appears (no looping music).
+function bossSting(key: text, p: player):
+	if {_key} is "demonlord":
+		play sound "entity.wither.spawn" with volume 1 to {_p}
+	else if {_key} is "hellknight":
+		play sound "entity.piglin_brute.angry" with volume 1 to {_p}
+	else if {_key} is "survivor":
+		play sound "entity.wither.spawn" with volume 1 to {_p}
+	else if {_key} is "magician":
+		play sound "entity.evoker.prepare_summon" with volume 1 to {_p}
+	else if {_key} is "witch":
+		play sound "entity.witch.ambient" with volume 1 to {_p}
+	else if {_key} is "robber" or "horsepower":
+		play sound "entity.ravager.roar" with volume 1 to {_p}
+	else if {_key} is "ivy":
+		play sound "entity.spider.ambient" with volume 1 to {_p}
+	else:
+		play sound "entity.zombie.ambient" with volume 1 to {_p}
 
 function spawnMinions(key: text, loc: location):
 	if {_key} is "knight" or "spearman":
@@ -230,8 +254,7 @@ function spawnMinions(key: text, loc: location):
 		spawnPack("silverfish", {_loc}, 10, 10)
 		spawnPack("slime", {_loc}, 1, 20)
 	else if {_key} is "child":
-		set {_spear} to wooden sword
-		set name of {_spear} to "&fWooden Spear"
+		set {_spear} to wooden spear
 		loop 3 times:
 			spawn a zombie at {_loc}:
 				set helmet of event-entity to copper helmet
@@ -333,27 +356,87 @@ function spawnPack(mob: text, loc: location, count: integer, hp: integer):
 			set health of event-entity to {_hp}
 			set metadata value "namiminion" of event-entity to true
 
-# Special attacks on hit
+# Bosses and minions only ever fight players. Only step in when they have no
+# player target; re-targeting every tick makes them twitch and stops their
+# attack animation, so we leave them alone once they are locked onto a player.
+on target:
+	set {_isours} to false
+	if metadata value "namiboss" of event-entity is set:
+		set {_isours} to true
+	if metadata value "namiminion" of event-entity is true:
+		set {_isours} to true
+	if {_isours} is true:
+		if target of event-entity is not a player:
+			set {_np} to nearest player in radius 40 around event-entity
+			if {_np} is set:
+				set target of event-entity to {_np}
+			else:
+				cancel event
+
+# Cancel any damage a boss/minion would deal to a non-player, and any damage
+# they would deal to each other, so the fight stays focused on players.
+on damage:
+	set {_bad} to false
+	if metadata value "namiboss" of attacker is set:
+		set {_bad} to true
+	if metadata value "namiminion" of attacker is true:
+		set {_bad} to true
+	if {_bad} is true:
+		if victim is not a player:
+			cancel event
+			stop
+
+# Special attacks. Weapon hits already do the base work; these add flavour.
 on damage:
 	set {_key} to metadata value "namibosskey" of attacker
 	if {_key} is set:
 		if victim is a player:
+			# small hit cue for every boss
+			play sound "entity.player.attack.strong" with volume 0.6 at victim
 			if {_key} is "demonlord":
-				if (random integer between 1 and 100) <= 25:
-					strike lightning at victim
+				demonStrike(attacker, victim)
 			else if {_key} is "hellknight":
-				if (random integer between 1 and 100) <= 25:
-					shoot a fireball from attacker
+				hellStrike(attacker, victim)
 			else if {_key} is "bowman":
 				if (random integer between 1 and 100) <= 25:
 					apply poison 1 to victim for 5 seconds
 
-# Persistent boss title within 50 blocks
+# Telegraphed lightning: warns first, then strikes ~1s later, on a cooldown
+# so it feels deliberate rather than a coin-flip every swing.
+function demonStrike(boss: entity, p: player):
+	if {bossAtkCd::%{_p}'s uuid%} is set:
+		if difference between {bossAtkCd::%{_p}'s uuid%} and now is less than 8 seconds:
+			stop
+	set {bossAtkCd::%{_p}'s uuid%} to now
+	play sound "item.trident.thunder" with volume 0.7 to {_p}
+	send action bar "&c&lThe Demon Lord raises its blade..." to {_p}
+	set {_t} to {_p}
+	wait 1 second
+	if {_t} is online:
+		strike lightning at {_t}
+
+function hellStrike(boss: entity, p: player):
+	if {bossAtkCd::%{_p}'s uuid%} is set:
+		if difference between {bossAtkCd::%{_p}'s uuid%} and now is less than 8 seconds:
+			stop
+	set {bossAtkCd::%{_p}'s uuid%} to now
+	play sound "entity.ghast.warn" with volume 0.9 to {_p}
+	send action bar "&6&lHell Knight winds up a fireball..." to {_p}
+	set {_b} to {_boss}
+	set {_t} to {_p}
+	wait 1 second
+	if {_t} is online:
+		if {_b} is set:
+			shoot a fireball from {_b}
+
+# Boss title readout, plus keep minions leashed near their boss
 every 1 second:
 	loop {bossentity::*}:
 		set {_owner} to loop-index
 		set {_boss} to {bossentity::%{_owner}%}
 		if {_boss} is not set:
+			delete {bossentity::%{_owner}%}
+		else if {_boss} is dead:
 			delete {bossentity::%{_owner}%}
 		else:
 			loop all players:
@@ -363,6 +446,23 @@ every 1 second:
 						set {_bz} to rounded z-coordinate of {_boss}
 						send action bar "&c&l%name of {_boss}%   &7X %{_bx}%, Z %{_bz}%" to loop-player
 
+# Leash minions loosely: only pull back ones that have truly wandered off
+# (30+ blocks), and drop them at a scattered spot beside the boss, not inside
+# it. Runs every 4 seconds so normal boss movement doesn't yank them around.
+every 4 seconds:
+	loop {bossentity::*}:
+		set {_boss} to {bossentity::%loop-index%}
+		if {_boss} is set:
+			if {_boss} is not dead:
+				set {_bl} to location of {_boss}
+				loop entities in radius 60 around {_bl}:
+					if metadata value "namiminion" of loop-entity is true:
+						if distance between loop-entity and {_boss} is more than 30:
+							set {_spot} to location of {_boss}
+							add (random integer between -4 and 4) to x-coordinate of {_spot}
+							add (random integer between -4 and 4) to z-coordinate of {_spot}
+							teleport loop-entity to {_spot}
+
 # Player dies to their boss: despawn it; respawn ONCE after 2h, then locked
 on death of player:
 	set {_u} to "%victim's uuid%"
@@ -370,10 +470,15 @@ on death of player:
 		set {_boss} to {bossentity::%{_u}%}
 		if {_boss} is set:
 			set {_bl} to location of {_boss}
-			delete {_boss}
+			# clear the boss and its minions in one sweep; deleting the
+			# entity variable alone can leave the boss standing, so we
+			# remove by metadata here to be certain.
 			loop entities in radius 60 around {_bl}:
-				if metadata value "namiminion" of loop-entity is true:
-					delete loop-entity
+				if metadata value "namiboss" of loop-entity is set:
+					set metadata value "namidespawn" of loop-entity to true
+					kill loop-entity
+				else if metadata value "namiminion" of loop-entity is true:
+					kill loop-entity
 		delete {bossentity::%{_u}%}
 		set {_deaths} to {bossDeaths::%{_u}%} ? 0
 		set {bossDeaths::%{_u}%} to {_deaths} + 1
@@ -397,9 +502,12 @@ every 30 seconds:
 on death:
 	set {_bosstag} to metadata value "namiboss" of victim
 	if {_bosstag} is set:
+		clear drops
+		# Boss was force-removed because its owner died: no loot, no credit.
+		if metadata value "namidespawn" of victim is true:
+			stop
 		set {_key} to metadata value "namibosskey" of victim
 		set {_loc} to location of victim
-		clear drops
 		if {_key} is "witch":
 			if (random integer between 1 and 100) <= 50:
 				spawn a primed tnt at {_loc}
@@ -491,11 +599,9 @@ function dropBossLoot(loc: location, day: integer):
 		enchant {_sw} with unbreaking 3
 		enchant {_sw} with fire aspect 2
 		enchant {_sw} with looting 3
-		set {_sp} to netherite sword
-		set name of {_sp} to "&5Netherite Spear"
+		set {_sp} to netherite spear
 		enchant {_sp} with sharpness 5
-		enchant {_sp} with knockback 2
-		enchant {_sp} with sweeping edge 3
+		enchant {_sp} with lunge 3
 		enchant {_sp} with unbreaking 3
 		set {_pick} to netherite pickaxe
 		enchant {_pick} with efficiency 5

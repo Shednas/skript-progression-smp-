@@ -118,6 +118,7 @@ function tAdd(p: player, n: integer):
 	if {_prog} >= {_goal}:
 		set {task::done::%{_d}%::%{_n}%::%{_uuid}%} to true
 		give {tasks::%{_d}%::%{_n}%::reward} to {_p}
+		play sound "entity.player.levelup" with volume 1 to {_p}
 		broadcast "&a[NAMI] &e%{_p}% &afinished the daily task &e%{tasks::%{_d}%::%{_n}%::name}% &aand earned &e%{tasks::%{_d}%::%{_n}%::reward}%&a!"
 	# Both tasks done and relic not yet claimed -> grant the daily relic.
 	if {task::done::%{_d}%::1::%{_uuid}%} is set:
@@ -126,6 +127,7 @@ function tAdd(p: player, n: integer):
 				set {_rk} to getDailyRelic({_d})
 				giveRelic({_p}, {_rk})
 				set {task::wonrelic::%{_d}%::%{_uuid}%} to true
+				play sound "block.beacon.activate" with volume 1 to {_p}
 				send "&5[NAMI] All tasks complete! The %{relic::%{_rk}%::name}% &5is now yours!" to {_p}
 
 on break:
@@ -197,6 +199,7 @@ on death of player:
 				if {_k} >= 10:
 					give bSword() to attacker
 					give 2 enchanted golden apples to attacker
+					play sound "entity.player.levelup" with volume 1.2 to attacker
 					broadcast "&4[NAMI] %victim% the murderer (%{_k}% kills) has been PURGED by &e%attacker%&4!"
 					broadcast "&6[NAMI] %attacker% claimed the Murderer's End sword. Thank you for making our server safe for everyone."
 				else:
@@ -208,6 +211,7 @@ on death of player:
 						give 8 experience bottles to attacker
 					else:
 						give 2 enchanted golden apples to attacker
+					play sound "entity.player.levelup" with volume 1 to attacker
 					broadcast "&c[NAMI] %attacker% took down %victim% (%{_k}% kills) and claimed the bounty: %bRewardText({_k})%. Thank you for making our server safe for everyone."
 				stop
 			# Anti kill-trading: the same victim counts once per 30 minutes.
@@ -398,3 +402,61 @@ command /syncrelic:
 				send "&cYou have not completed both tasks yet." to player
 		else:
 			send "&cYou have not completed both tasks yet." to player
+
+# Admin/testing: wipe a player's own daily progress so they can re-run
+# tasks, quests, and bounty from scratch. Defaults to the executor.
+command /resetme [<offline player>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		set {_t} to arg-1 ? player
+		set {_u} to "%{_t}'s uuid%"
+		set {_d} to gpDay()
+		# daily tasks + relic for today
+		delete {task::prog::%{_d}%::1::%{_u}%}
+		delete {task::prog::%{_d}%::2::%{_u}%}
+		delete {task::done::%{_d}%::1::%{_u}%}
+		delete {task::done::%{_d}%::2::%{_u}%}
+		delete {task::wonrelic::%{_d}%::%{_u}%}
+		# bounty
+		delete {kills::%{_u}%}
+		delete {killname::%{_u}%}
+		# quests: clear completion + progress, then re-roll a fresh set
+		delete {questdone::%{_u}%::*}
+		delete {questprog::%{_u}%::*}
+		qInit({_t})
+		send "&aReset daily tasks, quests, and bounty for %{_t}%." to executor
+		if {_t} is not executor:
+			send "&aYour daily tasks, quests, and bounty were reset by an admin." to {_t}
+
+# Admin/testing: put a bounty on yourself (or a target) to test the payout.
+# /addbounty <amount> [player]
+command /addbounty <integer> [<offline player>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		set {_t} to arg-2 ? player
+		set {_u} to "%{_t}'s uuid%"
+		if arg-1 < 1:
+			send "&cAmount must be at least 1." to executor
+			stop
+		set {kills::%{_u}%} to arg-1
+		set {killname::%{_u}%} to "%{_t}%"
+		send "&aSet %{_t}%'s bounty to %arg-1% kills. Whoever kills them claims the reward." to executor
+
+# Testing: instantly finish both of today's daily tasks (grants rewards +
+# the daily relic through the normal path). Defaults to the executor.
+command /completetasks [<offline player>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		set {_t} to arg-1 ? player
+		set {_d} to gpDay()
+		set {_u} to "%{_t}'s uuid%"
+		# push both tasks to their goal, then run the completion path
+		loop 2 times:
+			if {tasks::%{_d}%::%loop-value%::name} is set:
+				if {task::done::%{_d}%::%loop-value%::%{_u}%} is not set:
+					set {task::prog::%{_d}%::%loop-value%::%{_u}%} to ({tasks::%{_d}%::%loop-value%::amount} - 1)
+					tAdd({_t}, loop-value)
+		send "&aCompleted today's daily tasks for %{_t}%." to executor
