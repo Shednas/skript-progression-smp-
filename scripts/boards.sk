@@ -1,0 +1,400 @@
+#
+# NAMI Finale SMP - Daily Tasks, Kill Bounty & Relics
+#
+# Three systems sharing the sidebar:
+#   - Daily tasks: two per day, tracked and rewarded; completing both
+#     grants that day's relic.
+#   - Kill bounty: killing players marks you with a growing bounty;
+#     whoever takes you down claims it and gains no kill of their own.
+#   - Relics: right-click items granting a 1-minute buff on a 30-minute
+#     per-relic cooldown, bound to the player.
+#
+# Depends on: progression.sk (gpDay), events.sk (placed-block memory)
+# Requires:   SkBee (fastboard sidebar)
+#
+
+on load:
+	set {tasks::1::1::name} to "Harvest Wheat"
+	set {tasks::1::1::type} to "harvest"
+	set {tasks::1::1::target} to "wheat"
+	set {tasks::1::1::amount} to 32
+	set {tasks::1::1::reward} to 16 bread
+	set {tasks::1::2::name} to "Kill Zombies"
+	set {tasks::1::2::type} to "kill"
+	set {tasks::1::2::target} to "zombie"
+	set {tasks::1::2::amount} to 5
+	set {tasks::1::2::reward} to 2 golden apples
+
+	set {tasks::2::1::name} to "Mine Coal Ore"
+	set {tasks::2::1::type} to "mine"
+	set {tasks::2::1::target} to "coal ore"
+	set {tasks::2::1::amount} to 24
+	set {tasks::2::1::reward} to 4 emeralds
+	set {tasks::2::2::name} to "Kill Skeletons"
+	set {tasks::2::2::type} to "kill"
+	set {tasks::2::2::target} to "skeleton"
+	set {tasks::2::2::amount} to 8
+	set {tasks::2::2::reward} to 16 arrows
+
+	set {tasks::3::1::name} to "Mine Copper Ore"
+	set {tasks::3::1::type} to "mine"
+	set {tasks::3::1::target} to "copper ore"
+	set {tasks::3::1::amount} to 20
+	set {tasks::3::1::reward} to 3 emeralds
+	set {tasks::3::2::name} to "Harvest Carrots"
+	set {tasks::3::2::type} to "harvest"
+	set {tasks::3::2::target} to "carrot"
+	set {tasks::3::2::amount} to 24
+	set {tasks::3::2::reward} to 8 golden carrots
+
+	set {tasks::4::1::name} to "Mine Iron Ore"
+	set {tasks::4::1::type} to "mine"
+	set {tasks::4::1::target} to "iron ore"
+	set {tasks::4::1::amount} to 16
+	set {tasks::4::1::reward} to 2 diamonds
+	set {tasks::4::2::name} to "Kill Creepers"
+	set {tasks::4::2::type} to "kill"
+	set {tasks::4::2::target} to "creeper"
+	set {tasks::4::2::amount} to 6
+	set {tasks::4::2::reward} to 8 gunpowder
+
+	set {tasks::5::1::name} to "Mine Diamond Ore"
+	set {tasks::5::1::type} to "mine"
+	set {tasks::5::1::target} to "diamond ore"
+	set {tasks::5::1::amount} to 6
+	set {tasks::5::1::reward} to 5 emeralds
+	set {tasks::5::2::name} to "Kill Spiders"
+	set {tasks::5::2::type} to "kill"
+	set {tasks::5::2::target} to "spider"
+	set {tasks::5::2::amount} to 10
+	set {tasks::5::2::reward} to 2 golden apples
+
+	set {tasks::6::1::name} to "Mine Redstone Ore"
+	set {tasks::6::1::type} to "mine"
+	set {tasks::6::1::target} to "redstone ore"
+	set {tasks::6::1::amount} to 16
+	set {tasks::6::1::reward} to 16 lapis lazuli
+	set {tasks::6::2::name} to "Harvest Wheat"
+	set {tasks::6::2::type} to "harvest"
+	set {tasks::6::2::target} to "wheat"
+	set {tasks::6::2::amount} to 48
+	set {tasks::6::2::reward} to 4 of bookshelf
+
+	set {tasks::7::1::name} to "Mine Ancient Debris"
+	set {tasks::7::1::type} to "mine"
+	set {tasks::7::1::target} to "ancient debris"
+	set {tasks::7::1::amount} to 4
+	set {tasks::7::1::reward} to 1 enchanted golden apple
+	set {tasks::7::2::name} to "Kill Endermen"
+	set {tasks::7::2::type} to "kill"
+	set {tasks::7::2::target} to "enderman"
+	set {tasks::7::2::amount} to 8
+	set {tasks::7::2::reward} to 5 diamonds
+
+function getDailyRelic(d: integer) :: text:
+	set {_m} to mod({_d}, 7)
+	if {_m} is 1:
+		return "speed"
+	if {_m} is 2:
+		return "haste"
+	if {_m} is 3:
+		return "jump"
+	if {_m} is 4:
+		return "resist"
+	if {_m} is 5:
+		return "regen"
+	if {_m} is 6:
+		return "strength"
+	return "fire"
+
+function tAdd(p: player, n: integer):
+	set {_d} to gpDay()
+	set {_uuid} to {_p}'s uuid
+	if {task::done::%{_d}%::%{_n}%::%{_uuid}%} is set:
+		stop
+	add 1 to {task::prog::%{_d}%::%{_n}%::%{_uuid}%}
+	set {_prog} to {task::prog::%{_d}%::%{_n}%::%{_uuid}%}
+	set {_goal} to {tasks::%{_d}%::%{_n}%::amount}
+	if {_prog} >= {_goal}:
+		set {task::done::%{_d}%::%{_n}%::%{_uuid}%} to true
+		give {tasks::%{_d}%::%{_n}%::reward} to {_p}
+		broadcast "&a[NAMI] &e%{_p}% &afinished the daily task &e%{tasks::%{_d}%::%{_n}%::name}% &aand earned &e%{tasks::%{_d}%::%{_n}%::reward}%&a!"
+	# Both tasks done and relic not yet claimed -> grant the daily relic.
+	if {task::done::%{_d}%::1::%{_uuid}%} is set:
+		if {task::done::%{_d}%::2::%{_uuid}%} is set:
+			if {task::wonrelic::%{_d}%::%{_uuid}%} is not set:
+				set {_rk} to getDailyRelic({_d})
+				giveRelic({_p}, {_rk})
+				set {task::wonrelic::%{_d}%::%{_uuid}%} to true
+				send "&5[NAMI] All tasks complete! The %{relic::%{_rk}%::name}% &5is now yours!" to {_p}
+
+on break:
+	if {taskplaced::%location of event-block%} is set:
+		stop
+	set {_d} to gpDay()
+	set {_b} to "%type of event-block%"
+	loop 2 times:
+		set {_n} to loop-value
+		if {tasks::%{_d}%::%{_n}%::type} is set:
+			if {_b} contains {tasks::%{_d}%::%{_n}%::target}:
+				if {tasks::%{_d}%::%{_n}%::type} is "harvest":
+					if "%block data of event-block%" contains "age=7":
+						tAdd(player, {_n})
+				else if {tasks::%{_d}%::%{_n}%::type} is "mine":
+					tAdd(player, {_n})
+
+on death:
+	if attacker is a player:
+		if victim is not a player:
+			set {_d} to gpDay()
+			set {_v} to "%type of victim%"
+			loop 2 times:
+				if {tasks::%{_d}%::%loop-value%::type} is "kill":
+					if {_v} contains {tasks::%{_d}%::%loop-value%::target}:
+						tAdd(attacker, loop-value)
+
+function bRewardText(k: integer) :: text:
+	if {_k} <= 2:
+		return "1 Golden Apple"
+	if {_k} <= 4:
+		return "3 Golden Apples"
+	if {_k} <= 6:
+		return "8 XP Bottles"
+	if {_k} <= 9:
+		return "2 Notch Apples"
+	return "THE MAX SWORD"
+
+function bSword() :: item:
+	set {_d} to gpDay()
+	if {_d} is 1:
+		set {_s} to wooden sword
+	else if {_d} is 2:
+		set {_s} to stone sword
+	else if {_d} is 3:
+		set {_s} to copper sword
+	else if {_d} is 4:
+		set {_s} to iron sword
+	else if {_d} <= 6:
+		set {_s} to diamond sword
+	else:
+		set {_s} to netherite sword
+	if {_d} >= 6:
+		enchant {_s} with sharpness 5
+		enchant {_s} with unbreaking 3
+		enchant {_s} with fire aspect 2
+	set name of {_s} to "&4Murderer's End"
+	return {_s}
+
+on death of player:
+	if attacker is a player:
+		if attacker is not victim:
+			set {_vu} to "%victim's uuid%"
+			# Victim carried a bounty: pay it out, claimer gains no kill.
+			if {kills::%{_vu}%} is set:
+				set {_k} to {kills::%{_vu}%}
+				delete {kills::%{_vu}%}
+				delete {killname::%{_vu}%}
+				if {_k} >= 10:
+					give bSword() to attacker
+					give 2 enchanted golden apples to attacker
+					broadcast "&4[NAMI] %victim% the murderer (%{_k}% kills) has been PURGED by &e%attacker%&4!"
+					broadcast "&6[NAMI] %attacker% claimed the Murderer's End sword. Thank you for making our server safe for everyone."
+				else:
+					if {_k} <= 2:
+						give 1 golden apple to attacker
+					else if {_k} <= 4:
+						give 3 golden apples to attacker
+					else if {_k} <= 6:
+						give 8 experience bottles to attacker
+					else:
+						give 2 enchanted golden apples to attacker
+					broadcast "&c[NAMI] %attacker% took down %victim% (%{_k}% kills) and claimed the bounty: %bRewardText({_k})%. Thank you for making our server safe for everyone."
+				stop
+			# Anti kill-trading: the same victim counts once per 30 minutes.
+			if {kcool::%attacker's uuid%::%{_vu}%} is set:
+				if difference between {kcool::%attacker's uuid%::%{_vu}%} and now is less than 30 minutes:
+					send "&7[NAMI] Repeat kill on %victim% within 30 minutes, not counted." to attacker
+					stop
+			set {kcool::%attacker's uuid%::%{_vu}%} to now
+			add 1 to {kills::%attacker's uuid%}
+			set {killname::%attacker's uuid%} to "%attacker%"
+			set {_k} to {kills::%attacker's uuid%}
+			if {_k} is 1:
+				broadcast "&c[NAMI] %attacker% drew first blood on %victim%! A bounty is now on their head: %bRewardText(1)%"
+			else:
+				broadcast "&c[NAMI] %attacker% killed %victim%! That is %{_k}% kills now. Their bounty grows: %bRewardText({_k})%"
+
+command /bounty:
+	trigger:
+		send "&4&lBOUNTY BOARD &7- kill them, earn the reward" to player
+		if {kills::*} is not set:
+			send "&7Nobody has player blood on their hands yet." to player
+			stop
+		set {_rank} to 0
+		loop 15 times:
+			set {_best} to 0
+			loop {kills::*}:
+				if {_shown::%loop-index%} is not set:
+					if loop-value-2 > {_best}:
+						set {_best} to loop-value-2
+						set {_u} to loop-index
+			if {_best} < 1:
+				stop
+			set {_shown::%{_u}%} to true
+			add 1 to {_rank}
+			send "&e%{_rank}%. &c%{killname::%{_u}%}% &7- %{_best}% kill(s) - Reward: &6%bRewardText({_best})%" to player
+
+every 20 minutes:
+	set {_best} to 0
+	loop {kills::*}:
+		if loop-value > {_best}:
+			set {_best} to loop-value
+			set {_u} to loop-index
+	if {_best} >= 5:
+		loop all players:
+			if "%loop-player's uuid%" is {_u}:
+				set {_x} to round(x-coordinate of loop-player / 100) * 100
+				set {_z} to round(z-coordinate of loop-player / 100) * 100
+				broadcast "&4[NAMI] Bounty intel: %{killname::%{_u}%}% was spotted near X %{_x}%, Z %{_z}%. Happy hunting."
+				stop
+
+every 5 seconds:
+	set {_b1} to 0
+	set {_b2} to 0
+	set {_u1} to "None"
+	set {_u2} to "None"
+	loop {kills::*}:
+		if loop-value > {_b1}:
+			set {_b2} to {_b1}
+			set {_u2} to {_u1}
+			set {_b1} to loop-value
+			set {_u1} to loop-index
+		else if loop-value > {_b2}:
+			set {_b2} to loop-value
+			set {_u2} to loop-index
+	loop all players:
+		set {_d} to gpDay()
+		set {_id} to "%loop-player's uuid%"
+		set title of loop-player's fastboard to "&6&lNAMI SMP"
+		set line 1 of loop-player's fastboard to "&b&lDAY %{_d}%"
+		set line 2 of loop-player's fastboard to "&a&lDAILY TASKS"
+		loop 2 times:
+			set {_n} to loop-value-2
+			set {_line} to 2 + {_n}
+			if {tasks::%{_d}%::%{_n}%::name} is set:
+				if {task::done::%{_d}%::%{_n}%::%{_id}%} is set:
+					set line {_line} of loop-player's fastboard to "&f%{tasks::%{_d}%::%{_n}%::name}% &a✔"
+				else:
+					set {_p} to {task::prog::%{_d}%::%{_n}%::%{_id}%} ? 0
+					set line {_line} of loop-player's fastboard to "&f%{tasks::%{_d}%::%{_n}%::name}% &7(%{_p}%/%{tasks::%{_d}%::%{_n}%::amount}%)"
+			else:
+				set line {_line} of loop-player's fastboard to "&7No tasks today"
+		set {_drk} to getDailyRelic({_d})
+		set {_drName} to {relic::%{_drk}%::name}
+		set line 5 of loop-player's fastboard to "&7Complete Daily Tasks for:"
+		if {task::wonrelic::%{_d}%::%{_id}%} is set:
+			set line 6 of loop-player's fastboard to "  %{_drName}% &a✔"
+		else:
+			set line 6 of loop-player's fastboard to "  %{_drName}% &c✘"
+		set line 7 of loop-player's fastboard to "&7 "
+		set line 8 of loop-player's fastboard to "&4&lBOUNTY    &6&lREWARDS"
+		if {_b1} > 0:
+			set line 9 of loop-player's fastboard to "&c1. %{killname::%{_u1}%}% &7%{_b1}%k  &6%bRewardText({_b1})%"
+		else:
+			set line 9 of loop-player's fastboard to "&7No murderers yet"
+		if {_b2} > 0:
+			set line 10 of loop-player's fastboard to "&c2. %{killname::%{_u2}%}% &7%{_b2}%k  &6%bRewardText({_b2})%"
+		else:
+			set line 10 of loop-player's fastboard to "&8Stay safe out there"
+		set line 11 of loop-player's fastboard to "&7  "
+		set line 12 of loop-player's fastboard to "&d/quest &7Bonus Rewards!"
+		set line 13 of loop-player's fastboard to "&d/bounty &7Be a Hunter!"
+
+on script load:
+	set {relic::speed::name} to "&bRelic of the Gale"
+	set {relic::speed::effect} to "speed"
+	set {relic::speed::icon} to feather
+	set {relic::strength::name} to "&cRelic of the Titan"
+	set {relic::strength::effect} to "strength"
+	set {relic::strength::icon} to blaze powder
+	set {relic::haste::name} to "&6Relic of the Miner"
+	set {relic::haste::effect} to "haste"
+	set {relic::haste::icon} to gold ingot
+	set {relic::jump::name} to "&aRelic of the Hare"
+	set {relic::jump::effect} to "jump boost"
+	set {relic::jump::icon} to rabbit foot
+	set {relic::resist::name} to "&8Relic of the Bulwark"
+	set {relic::resist::effect} to "resistance"
+	set {relic::resist::icon} to shield
+	set {relic::regen::name} to "&dRelic of the Phoenix"
+	set {relic::regen::effect} to "regeneration"
+	set {relic::regen::icon} to ghast tear
+	set {relic::fire::name} to "&4Relic of the Ember"
+	set {relic::fire::effect} to "fire resistance"
+	set {relic::fire::icon} to magma cream
+	set {relictypes::*} to "speed", "strength", "haste", "jump", "resist", "regen" and "fire"
+
+# The last lore line carries a hidden "NAMI-RELIC:<key>" tag so a renamed
+# item cannot be used to fake a relic.
+function giveRelic(p: player, key: text):
+	set {_i} to {relic::%{_key}%::icon}
+	set name of {_i} to "%{relic::%{_key}%::name}%"
+	set lore of {_i} to "&7Right-click to channel its power.", "&7Grants &f%{relic::%{_key}%::effect}% &7for 1 minute.", "&8Cooldown: 30 minutes", "&8Bound to you. Kept on death." and "&8NAMI-RELIC:%{_key}%"
+	give {_i} to {_p}
+
+on right click:
+	if player's tool is set:
+		loop lore of player's tool:
+			set {_line} to uncolored loop-value
+			if {_line} contains "NAMI-RELIC:":
+				cancel event
+				set {_split::*} to {_line} split at ":"
+				set {_key} to {_split::2}
+				if {relic::%{_key}%::effect} is not set:
+					stop
+				if {reliccd::%player's uuid%::%{_key}%} is set:
+					if difference between {reliccd::%player's uuid%::%{_key}%} and now is less than 30 minutes:
+						set {_rem} to 30 minutes - (difference between {reliccd::%player's uuid%::%{_key}%} and now)
+						send "&c[NAMI] The %{relic::%{_key}%::name}% &cis still dormant. Ready in %{_rem}%." to player
+						stop
+				set {reliccd::%player's uuid%::%{_key}%} to now
+				set {_eff} to {relic::%{_key}%::effect}
+				replace all " " with "_" in {_eff}
+				execute console command "effect give %player% minecraft:%{_eff}% 60 1"
+				play sound "block.beacon.activate" to player
+				send "&a[NAMI] You channel the %{relic::%{_key}%::name}%&a! Its power lasts 1 minute." to player
+				stop
+
+command /relic [<text>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		if arg-1 is not set:
+			send "&eUsage: /relic <speed/strength/haste/jump/resist/regen/fire>" to executor
+			stop
+		if {relic::%arg-1%::effect} is not set:
+			send "&cUnknown relic. Options: speed, strength, haste, jump, resist, regen, fire." to executor
+			stop
+		giveRelic(player, arg-1)
+		send "&aGranted the %{relic::%arg-1%::name}%&a." to executor
+
+# Recovery command: if a player finished both tasks but never received the
+# relic (e.g. logged out at the wrong moment), this re-grants it once.
+command /syncrelic:
+	permission: op
+	trigger:
+		set {_d} to gpDay()
+		set {_uuid} to player's uuid
+		if {task::done::%{_d}%::1::%{_uuid}%} is set:
+			if {task::done::%{_d}%::2::%{_uuid}%} is set:
+				if {task::wonrelic::%{_d}%::%{_uuid}%} is not set:
+					set {_rk} to getDailyRelic({_d})
+					giveRelic(player, {_rk})
+					set {task::wonrelic::%{_d}%::%{_uuid}%} to true
+					send "&5[NAMI] Relic synced and granted!" to player
+				else:
+					send "&cYou already received the relic for today." to player
+			else:
+				send "&cYou have not completed both tasks yet." to player
+		else:
+			send "&cYou have not completed both tasks yet." to player

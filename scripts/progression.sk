@@ -1,0 +1,316 @@
+#
+# NAMI Finale SMP - Day Progression
+#
+# The core mechanic: gear, mining, and enchanting are gated behind a
+# server-wide "day" advanced by an admin (/day). Anything above the
+# active day is blocked at craft, equip, use, and mine, with a passive
+# sweep that strips anything that slips through.
+#
+# Tiers: 1 wood, 2 stone/leather, 3 copper, 4 iron/gold, 5 diamond,
+#        6 enchanting, 7 netherite, 8 Week 2 (End, pearls, elytra).
+#
+# Depends on: nothing (exposes gpDay/gpTier/etc. to the other scripts)
+#
+
+function gpDay() :: integer:
+	if {progression::day} is set:
+		return {progression::day}
+	return 1
+
+function gpBypass(p: player) :: boolean:
+	if {progression::bypass::%{_p}'s uuid%} is set:
+		return true
+	if {_p}'s gamemode is creative:
+		return true
+	return false
+
+function gpTier(t: text) :: integer:
+	if {_t} contains "wooden":
+		return 1
+	if {_t} contains "stone" or "leather":
+		return 2
+	if {_t} contains "copper":
+		return 3
+	if {_t} contains "iron" or "golden" or "chainmail":
+		return 4
+	if {_t} contains "diamond" or "trident":
+		return 5
+	if {_t} contains "netherite":
+		return 7
+	if {_t} contains "elytra" or "mace" or "ender pearl":
+		return 8
+	return 0
+
+function gpIsGear(t: text) :: boolean:
+	# leading space on " axe" stops "waxed copper" from matching
+	if {_t} contains "sword" or "pickaxe" or " axe" or "shovel" or "hoe" or "helmet" or "chestplate" or "leggings" or "boots" or "trident" or "mace" or "elytra":
+		return true
+	return false
+
+function gpTierName(n: integer) :: text:
+	if {_n} is 1:
+		return "Day 1: Wooden Tools"
+	if {_n} is 2:
+		return "Day 2: Stone Tools & Leather Armor"
+	if {_n} is 3:
+		return "Day 3: Copper Gear"
+	if {_n} is 4:
+		return "Day 4: Iron Gear"
+	if {_n} is 5:
+		return "Day 5: Diamond Gear"
+	if {_n} is 6:
+		return "Day 6: Enchanting"
+	if {_n} is 7:
+		return "Day 7: Netherite"
+	if {_n} is 8:
+		return "Week 2: The End, Pearls & Elytra"
+	return "Unknown"
+
+# Move a stripped item to a free hotbar/inventory slot, or drop it if full.
+function gpStrip(p: player, i: item, what: text):
+	set {_moved} to false
+	loop 27 times:
+		set {_s} to loop-value + 8
+		if slot {_s} of {_p} is not set:
+			set slot {_s} of {_p} to {_i}
+			set {_moved} to true
+			stop loop
+	if {_moved} is false:
+		drop {_i} at {_p}
+		send "&c[NAMI] Your inventory is full! Locked %{_what}% dropped on the ground." to {_p}
+	else:
+		send "&c[NAMI] Locked %{_what}% moved to your inventory." to {_p}
+
+on craft:
+	if event-item is not set:
+		stop
+	set {_type} to "%type of event-item%"
+	# The Mace is never craftable; only one exists on the server.
+	if {_type} contains "mace":
+		cancel event
+		send "&c[NAMI] The Mace cannot be crafted. Only ONE exists on this server..." to player
+		stop
+	if gpBypass(player) is true:
+		stop
+	if gpIsGear({_type}) is true:
+		set {_tier} to gpTier({_type})
+		if {_tier} > gpDay():
+			cancel event
+			send "&c[NAMI] Locked until %gpTierName({_tier})%!" to player
+
+on right click:
+	if gpBypass(player) is true:
+		stop
+	if gpDay() < 8:
+		if player's tool is an ender pearl:
+			cancel event
+			send "&c[NAMI] Ender Pearls are banned until Week 2!" to player
+			stop
+		if player's offhand tool is an ender pearl:
+			cancel event
+			send "&c[NAMI] Ender Pearls are banned until Week 2!" to player
+			stop
+	if player's tool is set:
+		set {_type} to "%type of player's tool%"
+		if {_type} contains "helmet" or "chestplate" or "leggings" or "boots" or "elytra":
+			set {_tier} to gpTier({_type})
+			if {_tier} > gpDay():
+				cancel event
+				send "&c[NAMI] Locked until %gpTierName({_tier})%!" to player
+				stop
+	if player's offhand tool is set:
+		set {_type} to "%type of player's offhand tool%"
+		if {_type} contains "helmet" or "chestplate" or "leggings" or "boots" or "elytra":
+			set {_tier} to gpTier({_type})
+			if {_tier} > gpDay():
+				cancel event
+				send "&c[NAMI] Locked until %gpTierName({_tier})%!" to player
+
+on inventory click:
+	if gpBypass(player) is true:
+		stop
+	set {_day} to gpDay()
+	# Smithing table output (result slot is 3 on 1.20+)
+	if "%clicked inventory%" contains "smith":
+		if index of event-slot is 3:
+			if event-item is set:
+				set {_type} to "%type of event-item%"
+				if gpIsGear({_type}) is true:
+					if gpTier({_type}) > {_day}:
+						cancel event
+						send "&c[NAMI] You cannot forge this yet!" to player
+						stop
+	if clicked inventory is player's inventory:
+		set {_slot} to index of event-slot
+		# 36-39 are the armour slots
+		if {_slot} is 36 or 37 or 38 or 39:
+			if player's cursor slot is set:
+				set {_type} to "%type of player's cursor slot%"
+				set {_tier} to gpTier({_type})
+				if {_tier} > {_day}:
+					cancel event
+					send "&c[NAMI] Locked until %gpTierName({_tier})%!" to player
+					stop
+		if click type is left mouse button with shift or right mouse button with shift:
+			if event-item is set:
+				set {_type} to "%type of event-item%"
+				if {_type} contains "helmet" or "chestplate" or "leggings" or "boots" or "elytra":
+					set {_tier} to gpTier({_type})
+					if {_tier} > {_day}:
+						set {_block} to false
+						if {_type} contains "helmet":
+							if player's helmet is not set:
+								set {_block} to true
+						else if {_type} contains "chestplate" or "elytra":
+							if player's chestplate is not set:
+								set {_block} to true
+						else if {_type} contains "leggings":
+							if player's leggings is not set:
+								set {_block} to true
+						else if {_type} contains "boots":
+							if player's boots is not set:
+								set {_block} to true
+						if {_block} is true:
+							cancel event
+							send "&c[NAMI] Locked until %gpTierName({_tier})%!" to player
+
+on damage:
+	if attacker is a player:
+		if gpBypass(attacker) is true:
+			stop
+		if attacker's tool is set:
+			set {_type} to "%type of attacker's tool%"
+			if {_type} contains "sword" or " axe" or "trident" or "mace":
+				set {_tier} to gpTier({_type})
+				if {_tier} > gpDay():
+					cancel event
+					send "&c[NAMI] This weapon deals NO damage until %gpTierName({_tier})%!" to attacker
+
+on break:
+	if gpBypass(player) is true:
+		stop
+	set {_day} to gpDay()
+	if player's tool is set:
+		set {_type} to "%type of player's tool%"
+		if {_type} contains "pickaxe" or " axe" or "shovel" or "hoe":
+			set {_tier} to gpTier({_type})
+			if {_tier} > {_day}:
+				cancel event
+				send "&c[NAMI] Locked until %gpTierName({_tier})%!" to player
+				stop
+	if {_day} is 1:
+		if event-block is stone, cobblestone, deepslate, cobbled deepslate, andesite, diorite or granite:
+			cancel event
+			send "&c[NAMI] No stone mining on Day 1! Wooden tools only." to player
+			stop
+	if {_day} < 3:
+		if event-block is copper ore, deepslate copper ore or raw copper block:
+			cancel event
+			send "&c[NAMI] Copper extraction unlocks on Day 3!" to player
+			stop
+	if {_day} < 4:
+		if event-block is iron ore, deepslate iron ore, raw iron block, gold ore, deepslate gold ore or raw gold block:
+			cancel event
+			send "&c[NAMI] Iron & Gold extraction unlocks on Day 4!" to player
+			stop
+	if {_day} < 5:
+		if event-block is diamond ore, deepslate diamond ore or diamond block:
+			cancel event
+			send "&c[NAMI] Diamond extraction unlocks on Day 5!" to player
+			stop
+	if {_day} < 7:
+		if event-block is ancient debris or netherite block:
+			cancel event
+			send "&c[NAMI] Netherite extraction unlocks on Day 7!" to player
+			stop
+
+on enchant:
+	if gpBypass(player) is true:
+		stop
+	if gpDay() < 6:
+		cancel event
+		send "&c[NAMI] Enchanting unlocks on Day 6!" to player
+
+# Safety net: strip anything above the current day that slipped past the
+# event blocks (dispensers, custom menus, plugin edge cases).
+every 3 seconds:
+	loop all players:
+		if gpBypass(loop-player) is true:
+			continue
+		set {_day} to gpDay()
+		if loop-player's tool is set:
+			set {_type} to "%type of loop-player's tool%"
+			if gpIsGear({_type}) is true:
+				if gpTier({_type}) > {_day}:
+					set {_item} to loop-player's tool
+					set loop-player's tool to air
+					gpStrip(loop-player, {_item}, "gear")
+		if loop-player's offhand tool is set:
+			set {_type} to "%type of loop-player's offhand tool%"
+			if gpIsGear({_type}) is true:
+				if gpTier({_type}) > {_day}:
+					set {_item} to loop-player's offhand tool
+					set loop-player's offhand tool to air
+					gpStrip(loop-player, {_item}, "gear")
+		if loop-player's helmet is set:
+			set {_type} to "%type of loop-player's helmet%"
+			if gpTier({_type}) > {_day}:
+				set {_item} to loop-player's helmet
+				set loop-player's helmet to air
+				gpStrip(loop-player, {_item}, "armor")
+		if loop-player's chestplate is set:
+			set {_type} to "%type of loop-player's chestplate%"
+			if gpTier({_type}) > {_day}:
+				set {_item} to loop-player's chestplate
+				set loop-player's chestplate to air
+				gpStrip(loop-player, {_item}, "armor")
+		if loop-player's leggings is set:
+			set {_type} to "%type of loop-player's leggings%"
+			if gpTier({_type}) > {_day}:
+				set {_item} to loop-player's leggings
+				set loop-player's leggings to air
+				gpStrip(loop-player, {_item}, "armor")
+		if loop-player's boots is set:
+			set {_type} to "%type of loop-player's boots%"
+			if gpTier({_type}) > {_day}:
+				set {_item} to loop-player's boots
+				set loop-player's boots to air
+				gpStrip(loop-player, {_item}, "armor")
+
+command /day [<text>] [<text>]:
+	permission: progression.admin
+	permission message: &cYou do not have permission to use this command!
+	trigger:
+		if arg-1 is not set:
+			send "&eCurrent: %gpTierName(gpDay())%" to executor
+			send "&6/day <1-8> start &7- advance the server (8 = Week 2)" to executor
+			send "&6/day check &7- show current day" to executor
+			send "&6/day bypass <player> &7- toggle admin bypass" to executor
+			stop
+		if arg-1 is "check":
+			send "&eCurrent: %gpTierName(gpDay())%" to executor
+			stop
+		if arg-1 is "bypass":
+			if arg-2 is not set:
+				send "&cSpecify a player." to executor
+				stop
+			set {_t} to arg-2 parsed as offline player
+			if {_t} is not set:
+				send "&cUnknown player." to executor
+				stop
+			if {progression::bypass::%{_t}'s uuid%} is set:
+				delete {progression::bypass::%{_t}'s uuid%}
+				send "&eBypass DISABLED for %{_t}%. They now follow day locks." to executor
+			else:
+				set {progression::bypass::%{_t}'s uuid%} to true
+				send "&aBypass ENABLED for %{_t}%. Day locks ignore them." to executor
+			stop
+		set {_d} to arg-1 parsed as integer
+		if {_d} is not set:
+			send "&cUsage: /day <1-8> start" to executor
+			stop
+		if {_d} is not between 1 and 8:
+			send "&cDay must be between 1 and 8 (8 = Week 2)." to executor
+			stop
+		set {progression::day} to {_d}
+		broadcast "&6&l[NAMI] &e&l%gpTierName({_d})% &6&lIS NOW UNLOCKED!"

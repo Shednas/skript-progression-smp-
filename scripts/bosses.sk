@@ -1,0 +1,580 @@
+#
+# NAMI Finale SMP - Boss Events
+#
+# Every few hours each player gets their own day-scaled boss (two random
+# variants per day, split by dimension on Day 7+) with a themed minion
+# pack, special attacks, a glowing outline, and an on-screen name/coords
+# readout. Kill it and the loot drops for you alone. Die and it returns
+# once after two hours; die again and it's gone until the next day.
+#
+# Depends on: progression.sk (gpDay)
+# Requires:   SkBee (metadata, entity spawning)
+#
+
+function pickBoss(day: integer, env: text) :: text:
+	if {_day} is 1:
+		return random element out of ("knight", "spearman")
+	if {_day} is 2:
+		return random element out of ("husk", "ivy")
+	if {_day} is 3:
+		return random element out of ("witch", "child")
+	if {_day} is 4:
+		return random element out of ("stray", "bowman")
+	if {_day} is 5:
+		return random element out of ("robber", "horsepower")
+	if {_day} is 6:
+		return "magician"
+	if {_env} is "nether":
+		return "hellknight"
+	if {_env} is "end":
+		return "survivor"
+	return "demonlord"
+
+function bossName(key: text) :: text:
+	if {_key} is "knight":
+		return "&2&lZombie Knight"
+	if {_key} is "spearman":
+		return "&2&lSpear Zombie"
+	if {_key} is "husk":
+		return "&e&lLumber Husk"
+	if {_key} is "ivy":
+		return "&a&lIvy Spider"
+	if {_key} is "witch":
+		return "&d&lLust Witch"
+	if {_key} is "child":
+		return "&6&lHexed Child"
+	if {_key} is "stray":
+		return "&b&lWeakened Stray"
+	if {_key} is "bowman":
+		return "&e&lTrauma Bowman"
+	if {_key} is "robber":
+		return "&6&lGrave Robber"
+	if {_key} is "horsepower":
+		return "&b&l200 Horsepower"
+	if {_key} is "magician":
+		return "&5&lDark Magician"
+	if {_key} is "demonlord":
+		return "&4&lThe Demon Lord"
+	if {_key} is "hellknight":
+		return "&c&lHell Knight"
+	return "&5&lThe Last Survivor"
+
+# once-per-day gate; spawnBoss is only reached through this
+function tryBoss(p: player):
+	set {_u} to "%{_p}'s uuid%"
+	set {_d} to gpDay()
+	# new day resets this player's death count and lock
+	if {bossDay::%{_u}%} is not "%{_d}%":
+		set {bossDay::%{_u}%} to "%{_d}%"
+		delete {bossDeaths::%{_u}%}
+		delete {bossKilled::%{_u}%}
+	# already killed today, or already fell twice -> never again this day
+	if {bossKilled::%{_u}%} is "%{_d}%":
+		stop
+	# a boss is already alive for them -> do not stack another
+	if {bossentity::%{_u}%} is set:
+		stop
+	spawnBoss({_p})
+
+function spawnBoss(p: player):
+	set {_day} to gpDay()
+	set {_env} to "overworld"
+	if "%{_p}'s world%" contains "nether":
+		set {_env} to "nether"
+	else if "%{_p}'s world%" contains "the_end" or "end":
+		set {_env} to "end"
+	set {_key} to pickBoss({_day}, {_env})
+
+	set {_angle} to random integer between 0 and 359
+	set {_dist} to random integer between 20 and 45
+	set {_loc} to location of {_p}
+	add (cos({_angle}) * {_dist}) to x-coordinate of {_loc}
+	add (sin({_angle}) * {_dist}) to z-coordinate of {_loc}
+	set {_loc} to location at highest block at {_loc}
+	add 1 to y-coordinate of {_loc}
+	strike lightning effect at {_loc}
+
+	set {_hp} to 100
+	if {_key} is "robber" or "horsepower":
+		set {_hp} to 200
+	if {_key} is "demonlord" or "hellknight":
+		set {_hp} to 300
+
+	if {_key} is "knight":
+		set {_sw} to wooden sword
+		enchant {_sw} with sharpness 2
+		spawn a zombie at {_loc}:
+			set helmet of event-entity to leather helmet
+			set main hand of event-entity to {_sw}
+			set {_boss} to event-entity
+	else if {_key} is "spearman":
+		set {_sp} to wooden sword
+		set name of {_sp} to "&fWooden Spear"
+		enchant {_sp} with knockback 2
+		spawn a zombie at {_loc}:
+			set helmet of event-entity to leather helmet
+			set main hand of event-entity to {_sp}
+			set {_boss} to event-entity
+	else if {_key} is "husk":
+		spawn a husk at {_loc}:
+			set helmet of event-entity to leather helmet
+			set chestplate of event-entity to leather chestplate
+			set leggings of event-entity to leather leggings
+			set boots of event-entity to leather boots
+			set main hand of event-entity to stone axe
+			set {_boss} to event-entity
+	else if {_key} is "ivy":
+		spawn a spider at {_loc}:
+			set {_boss} to event-entity
+	else if {_key} is "witch":
+		spawn a witch at {_loc}:
+			set {_boss} to event-entity
+	else if {_key} is "child":
+		spawn a baby zombie at {_loc}:
+			set helmet of event-entity to copper helmet
+			set chestplate of event-entity to copper chestplate
+			set leggings of event-entity to copper leggings
+			set boots of event-entity to copper boots
+			set {_boss} to event-entity
+	else if {_key} is "stray":
+		spawn a stray at {_loc}:
+			set helmet of event-entity to iron helmet
+			set chestplate of event-entity to iron chestplate
+			set leggings of event-entity to iron leggings
+			set boots of event-entity to iron boots
+			set {_boss} to event-entity
+	else if {_key} is "bowman":
+		spawn a husk at {_loc}:
+			set helmet of event-entity to iron helmet
+			set chestplate of event-entity to iron chestplate
+			set leggings of event-entity to iron leggings
+			set boots of event-entity to iron boots
+			set main hand of event-entity to bow
+			set {_boss} to event-entity
+	else if {_key} is "robber":
+		set {_cb} to crossbow
+		enchant {_cb} with flame 1
+		spawn a pillager at {_loc}:
+			set main hand of event-entity to {_cb}
+			set {_boss} to event-entity
+	else if {_key} is "horsepower":
+		set {_ax} to diamond axe
+		enchant {_ax} with fire aspect 2
+		spawn a vindicator at {_loc}:
+			set helmet of event-entity to diamond helmet
+			set chestplate of event-entity to diamond chestplate
+			set leggings of event-entity to diamond leggings
+			set boots of event-entity to diamond boots
+			set main hand of event-entity to {_ax}
+			set {_boss} to event-entity
+	else if {_key} is "magician":
+		spawn an evoker at {_loc}:
+			set {_boss} to event-entity
+	else if {_key} is "demonlord":
+		spawn a wither skeleton at {_loc}:
+			set helmet of event-entity to netherite helmet
+			set chestplate of event-entity to netherite chestplate
+			set leggings of event-entity to netherite leggings
+			set boots of event-entity to netherite boots
+			set main hand of event-entity to netherite sword
+			set {_boss} to event-entity
+	else if {_key} is "hellknight":
+		spawn a piglin brute at {_loc}:
+			set helmet of event-entity to netherite helmet
+			set chestplate of event-entity to netherite chestplate
+			set leggings of event-entity to netherite leggings
+			set boots of event-entity to netherite boots
+			set main hand of event-entity to netherite axe
+			set {_boss} to event-entity
+	else:
+		spawn a wither at {_loc}:
+			set {_boss} to event-entity
+
+	if {_key} is not "survivor":
+		set max health of {_boss} to {_hp}
+		set health of {_boss} to {_hp}
+	set name of {_boss} to bossName({_key})
+	set glowing of {_boss} to true
+	set metadata value "namiboss" of {_boss} to "%{_p}'s uuid%"
+	set metadata value "namibosskey" of {_boss} to {_key}
+
+	if {_key} is "horsepower":
+		apply strength 1 to {_boss} for 999 days
+	if {_key} is "child":
+		apply speed 1 to {_boss} for 999 days
+
+	delete {huskcount::%{_p}'s uuid%}
+
+	spawnMinions({_key}, {_loc})
+
+	set {bossentity::%{_p}'s uuid%} to {_boss}
+
+	set {_bx} to rounded x-coordinate of {_loc}
+	set {_bz} to rounded z-coordinate of {_loc}
+	send title "&c&lBOSS RISEN" with subtitle bossName({_key}) to {_p} for 1 second
+	send "&c[NAMI] %bossName({_key})% &chas risen near X %{_bx}%, Z %{_bz}%." to {_p}
+
+function spawnMinions(key: text, loc: location):
+	if {_key} is "knight" or "spearman":
+		loop 3 times:
+			spawn a zombie at {_loc}:
+				set helmet of event-entity to leather helmet
+				set max health of event-entity to 20
+				set health of event-entity to 20
+				set metadata value "namiminion" of event-entity to true
+	else if {_key} is "husk":
+		spawnPack("husk", {_loc}, 3, 20)
+	else if {_key} is "ivy":
+		spawnPack("spider", {_loc}, 3, 16)
+	else if {_key} is "witch":
+		spawnPack("silverfish", {_loc}, 10, 10)
+		spawnPack("slime", {_loc}, 1, 20)
+	else if {_key} is "child":
+		set {_spear} to wooden sword
+		set name of {_spear} to "&fWooden Spear"
+		loop 3 times:
+			spawn a zombie at {_loc}:
+				set helmet of event-entity to copper helmet
+				set main hand of event-entity to {_spear}
+				set max health of event-entity to 20
+				set health of event-entity to 20
+				set metadata value "namiminion" of event-entity to true
+	else if {_key} is "stray":
+		loop 3 times:
+			spawn a skeleton at {_loc}:
+				set helmet of event-entity to iron helmet
+				set max health of event-entity to 20
+				set health of event-entity to 20
+				set metadata value "namiminion" of event-entity to true
+	else if {_key} is "bowman":
+		spawnPack("pillager", {_loc}, 3, 24)
+		spawnPack("ravager", {_loc}, 1, 100)
+	else if {_key} is "robber":
+		spawnPack("pillager", {_loc}, 3, 24)
+		spawnPack("ravager", {_loc}, 1, 100)
+	else if {_key} is "horsepower":
+		set {_ds} to diamond sword
+		loop 3 times:
+			spawn a wither skeleton at {_loc}:
+				set helmet of event-entity to iron helmet
+				set chestplate of event-entity to iron chestplate
+				set main hand of event-entity to {_ds}
+				set max health of event-entity to 30
+				set health of event-entity to 30
+				set metadata value "namiminion" of event-entity to true
+		spawnPack("ravager", {_loc}, 1, 100)
+	else if {_key} is "magician":
+		set {_da} to diamond axe
+		enchant {_da} with sharpness 2
+		loop 3 times:
+			spawn a vindicator at {_loc}:
+				set main hand of event-entity to {_da}
+				set max health of event-entity to 30
+				set health of event-entity to 30
+				set metadata value "namiminion" of event-entity to true
+		spawnPack("ravager", {_loc}, 1, 100)
+	else if {_key} is "demonlord":
+		loop 3 times:
+			spawn a wither skeleton at {_loc}:
+				set helmet of event-entity to iron helmet
+				set chestplate of event-entity to iron chestplate
+				if (random integer between 1 and 100) <= 40:
+					set main hand of event-entity to netherite sword
+				set max health of event-entity to 40
+				set health of event-entity to 40
+				set metadata value "namiminion" of event-entity to true
+		spawnPack("ravager", {_loc}, 1, 100)
+		day7Entourage({_loc})
+	else if {_key} is "hellknight":
+		darkEntourage({_loc})
+		day7Entourage({_loc})
+	else if {_key} is "survivor":
+		darkEntourage({_loc})
+		day7Entourage({_loc})
+
+# day-7 add-on: 2 blazes + 3 full-diamond skeletons on skeleton horses
+function day7Entourage(loc: location):
+	spawnPack("blaze", {_loc}, 2, 20)
+	loop 3 times:
+		spawn a skeleton horse at {_loc}:
+			set {_sh} to event-entity
+			set metadata value "namiminion" of event-entity to true
+		spawn a skeleton at {_loc}:
+			set helmet of event-entity to diamond helmet
+			set chestplate of event-entity to diamond chestplate
+			set leggings of event-entity to diamond leggings
+			set boots of event-entity to diamond boots
+			set metadata value "namiminion" of event-entity to true
+			make event-entity ride {_sh}
+
+function darkEntourage(loc: location):
+	loop 2 times:
+		spawn a wither skeleton at {_loc}:
+			set chestplate of event-entity to diamond chestplate
+			if (random integer between 1 and 100) <= 40:
+				set main hand of event-entity to netherite sword
+			set health of event-entity to 40
+			set metadata value "namiminion" of event-entity to true
+	loop 3 times:
+		spawn a zombie at {_loc}:
+			set chestplate of event-entity to netherite chestplate
+			set main hand of event-entity to netherite sword
+			set health of event-entity to 40
+			set metadata value "namiminion" of event-entity to true
+	spawn a vindicator at {_loc}:
+		set main hand of event-entity to netherite axe
+		set metadata value "namiminion" of event-entity to true
+
+function spawnPack(mob: text, loc: location, count: integer, hp: integer):
+	set {_type} to {_mob} parsed as entity type
+	loop {_count} times:
+		spawn {_type} at {_loc}:
+			set max health of event-entity to {_hp}
+			set health of event-entity to {_hp}
+			set metadata value "namiminion" of event-entity to true
+
+# Special attacks on hit
+on damage:
+	set {_key} to metadata value "namibosskey" of attacker
+	if {_key} is set:
+		if victim is a player:
+			if {_key} is "demonlord":
+				if (random integer between 1 and 100) <= 25:
+					strike lightning at victim
+			else if {_key} is "hellknight":
+				if (random integer between 1 and 100) <= 25:
+					shoot a fireball from attacker
+			else if {_key} is "bowman":
+				if (random integer between 1 and 100) <= 25:
+					apply poison 1 to victim for 5 seconds
+
+# Persistent boss title within 50 blocks
+every 1 second:
+	loop {bossentity::*}:
+		set {_owner} to loop-index
+		set {_boss} to {bossentity::%{_owner}%}
+		if {_boss} is not set:
+			delete {bossentity::%{_owner}%}
+		else:
+			loop all players:
+				if "%loop-player's uuid%" is {_owner}:
+					if distance between loop-player and {_boss} is less than 50:
+						set {_bx} to rounded x-coordinate of {_boss}
+						set {_bz} to rounded z-coordinate of {_boss}
+						send action bar "&c&l%name of {_boss}%   &7X %{_bx}%, Z %{_bz}%" to loop-player
+
+# Player dies to their boss: despawn it; respawn ONCE after 2h, then locked
+on death of player:
+	set {_u} to "%victim's uuid%"
+	if {bossentity::%{_u}%} is set:
+		set {_boss} to {bossentity::%{_u}%}
+		if {_boss} is set:
+			set {_bl} to location of {_boss}
+			delete {_boss}
+			loop entities in radius 60 around {_bl}:
+				if metadata value "namiminion" of loop-entity is true:
+					delete loop-entity
+		delete {bossentity::%{_u}%}
+		set {_deaths} to {bossDeaths::%{_u}%} ? 0
+		set {bossDeaths::%{_u}%} to {_deaths} + 1
+		if {_deaths} >= 1:
+			set {bossKilled::%{_u}%} to "%gpDay()%"
+			send "&8[NAMI] Your hunter fades. You have fallen to it twice today. It will not rise again until tomorrow." to victim
+		else:
+			set {bossRespawn::%{_u}%} to now
+			send "&8[NAMI] Your hunter fades with your death. It returns in 2 hours. Fail again and it is gone for the day." to victim
+
+every 30 seconds:
+	loop {bossRespawn::*}:
+		set {_u} to loop-index
+		if difference between {bossRespawn::%{_u}%} and now is more than 2 hours:
+			delete {bossRespawn::%{_u}%}
+			loop all players:
+				if "%loop-player's uuid%" is {_u}:
+					tryBoss(loop-player)
+
+# Boss death: lock the day, loot to owner
+on death:
+	set {_bosstag} to metadata value "namiboss" of victim
+	if {_bosstag} is set:
+		set {_key} to metadata value "namibosskey" of victim
+		set {_loc} to location of victim
+		clear drops
+		if {_key} is "witch":
+			if (random integer between 1 and 100) <= 50:
+				spawn a primed tnt at {_loc}
+		delete {bossentity::%{_bosstag}%}
+		delete {bossRespawn::%{_bosstag}%}
+		delete {bossDeaths::%{_bosstag}%}
+		set {bossKilled::%{_bosstag}%} to "%gpDay()%"
+		dropBossLoot({_loc}, gpDay())
+		loop all players:
+			if "%loop-player's uuid%" is {_bosstag}:
+				broadcast "&6[NAMI] &e%loop-player% &fhas defeated %name of victim%&f and claimed the spoils!"
+	else if metadata value "namiminion" of victim is true:
+		clear drops
+
+# Husk summon (capped at 2 procs) & Ivy invisibility
+on damage:
+	set {_key} to metadata value "namibosskey" of victim
+	if {_key} is "husk":
+		if attacker is a player:
+			if (random integer between 1 and 100) <= 25:
+				set {_c} to {huskcount::%victim's uuid%} ? 0
+				if {_c} < 2:
+					set {huskcount::%victim's uuid%} to {_c} + 1
+					spawnPack("husk", location of victim, 2, 20)
+	if {_key} is "ivy":
+		if (random integer between 1 and 100) <= 25:
+			apply invisibility 1 to victim for 4 seconds
+
+# Cap the Dark Magician's vexes at 4
+every 3 seconds:
+	loop {bossentity::*}:
+		set {_b} to {bossentity::%loop-index%}
+		if {_b} is set:
+			if metadata value "namibosskey" of {_b} is "magician":
+				set {_vc} to 0
+				loop entities in radius 30 around {_b}:
+					if loop-entity is a vex:
+						add 1 to {_vc}
+						if {_vc} > 4:
+							delete loop-entity
+
+# Loot table by day
+function dropBossLoot(loc: location, day: integer):
+	set {_d} to {_day}
+	if {_d} is 1:
+		drop 24 cooked beef at {_loc}
+		drop 32 oak log at {_loc}
+		drop 2 golden apples at {_loc}
+	else if {_d} is 2:
+		drop 24 cooked beef at {_loc}
+		drop 4 golden apples at {_loc}
+		drop 16 iron ingots at {_loc}
+	else if {_d} is 3:
+		drop 12 copper blocks at {_loc}
+		drop 5 golden apples at {_loc}
+		drop 32 experience bottles at {_loc}
+	else if {_d} is 4:
+		drop 24 iron blocks at {_loc}
+		drop 12 gold blocks at {_loc}
+		drop netherite upgrade smithing template at {_loc}
+		drop 6 golden apples at {_loc}
+	else if {_d} is 5:
+		drop 24 golden apples at {_loc}
+		drop 64 experience bottles at {_loc}
+		drop 64 experience bottles at {_loc}
+		drop 32 diamonds at {_loc}
+	else if {_d} is 6:
+		set {_h} to diamond helmet
+		enchant {_h} with protection 4
+		enchant {_h} with unbreaking 3
+		set {_c} to diamond chestplate
+		enchant {_c} with protection 4
+		enchant {_c} with unbreaking 3
+		set {_l} to diamond leggings
+		enchant {_l} with protection 4
+		enchant {_l} with unbreaking 3
+		set {_b} to diamond boots
+		enchant {_b} with protection 4
+		enchant {_b} with feather falling 4
+		drop {_h} at {_loc}
+		drop {_c} at {_loc}
+		drop {_l} at {_loc}
+		drop {_b} at {_loc}
+		drop 5 enchanted golden apples at {_loc}
+		drop 32 experience bottles at {_loc}
+	else:
+		set {_sw} to netherite sword
+		enchant {_sw} with sharpness 5
+		enchant {_sw} with unbreaking 3
+		enchant {_sw} with fire aspect 2
+		enchant {_sw} with looting 3
+		set {_sp} to netherite sword
+		set name of {_sp} to "&5Netherite Spear"
+		enchant {_sp} with sharpness 5
+		enchant {_sp} with knockback 2
+		enchant {_sp} with sweeping edge 3
+		enchant {_sp} with unbreaking 3
+		set {_pick} to netherite pickaxe
+		enchant {_pick} with efficiency 5
+		enchant {_pick} with fortune 3
+		enchant {_pick} with unbreaking 3
+		set {_axe} to netherite axe
+		enchant {_axe} with sharpness 5
+		enchant {_axe} with efficiency 5
+		enchant {_axe} with unbreaking 3
+		drop {_sw} at {_loc}
+		drop {_sp} at {_loc}
+		drop {_pick} at {_loc}
+		drop {_axe} at {_loc}
+		drop 3 enchanted golden apples at {_loc}
+		drop 4 netherite ingots at {_loc}
+
+# Scheduling & admin
+every 3 hours:
+	broadcast "&4&l[NAMI] The ground trembles. In 5 minutes, a hunter rises for each of you. Pray, or prepare."
+	wait 5 minutes
+	broadcast "&4&l[NAMI] The hunt begins."
+	loop all players:
+		tryBoss(loop-player)
+
+command /bosses [<text>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		if arg-1 is "now":
+			loop all players:
+				tryBoss(loop-player)
+			send "&aTriggered a boss for eligible players." to executor
+		else if arg-1 is "force":
+			loop all players:
+				spawnBoss(loop-player)
+			send "&aForce-spawned a boss for every player, ignoring the daily gate." to executor
+		else if arg-1 is "reset":
+			delete {bossKilled::*}
+			delete {bossRespawn::*}
+			delete {bossDeaths::*}
+			send "&aCleared the daily locks. Everyone is eligible again." to executor
+		else if arg-1 is "stop":
+			loop all entities:
+				if metadata value "namiboss" of loop-entity is set:
+					kill loop-entity
+				else if metadata value "namiminion" of loop-entity is true:
+					kill loop-entity
+			delete {bossentity::*}
+			broadcast "&8[NAMI] The hunters have been recalled into the mist."
+			send "&aAll bosses and minions cleared." to executor
+		else:
+			send "&e/bosses now    (respects daily gate)" to executor
+			send "&e/bosses force  (ignore gate, testing)" to executor
+			send "&e/bosses reset  (clear daily locks)" to executor
+			send "&e/bosses stop   (despawn all)" to executor
+
+# Player-facing reward preview
+command /bossreward [<integer>]:
+	trigger:
+		if arg-1 is set:
+			bossRewardLine(player, arg-1)
+			stop
+		send "&6&lNAMI BOSS REWARDS" to player
+		send "&7Kill your daily boss to claim these. Type &f/bossreward <day> &7for one day." to player
+		loop 7 times:
+			bossRewardLine(player, loop-value)
+
+function bossRewardLine(p: player, d: integer):
+	if {_d} is 1:
+		send "&e&lDay 1 &7- 24 Steak, 32 Logs, 2 Golden Apples" to {_p}
+	else if {_d} is 2:
+		send "&e&lDay 2 &7- 24 Steak, 4 Golden Apples, 16 Iron Ingots" to {_p}
+	else if {_d} is 3:
+		send "&e&lDay 3 &7- 12 Copper Blocks, 5 Golden Apples, 32 XP Bottles" to {_p}
+	else if {_d} is 4:
+		send "&e&lDay 4 &7- 24 Iron Blocks, 12 Gold Blocks, Netherite Upgrade Template, 6 Golden Apples" to {_p}
+	else if {_d} is 5:
+		send "&e&lDay 5 &7- 24 Golden Apples, 128 XP Bottles, 32 Diamonds" to {_p}
+	else if {_d} is 6:
+		send "&e&lDay 6 &7- Full Protection IV Diamond Armour, 5 Notch Apples, 32 XP Bottles" to {_p}
+	else:
+		send "&e&lDay 7 &7- Maxed Netherite Sword, Spear, Pickaxe & Axe, 3 Notch Apples, 4 Netherite Ingots" to {_p}
