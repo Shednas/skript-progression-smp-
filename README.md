@@ -35,9 +35,9 @@ like, see "Renaming for your server" below.
 
 ## Requirements
 
-- Paper 1.20+ (developed against 1.21)
-- [Skript](https://github.com/SkriptLang/Skript)
-- [SkBee](https://github.com/ShaneBeee/SkBee) — sidebar, entity
+- Paper 26.1.2 <The version i used>
+- [Skript](https://github.com/SkriptLang/Skript) (Skript-2.15.4 <The version i used>)
+- [SkBee](https://github.com/ShaneBeee/SkBee) — sidebar, entity (SkBee-3.25.2 <The version i used>)
   metadata, and GUIs
 
 ## Installation
