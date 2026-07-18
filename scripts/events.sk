@@ -539,7 +539,7 @@ function triggerWorldEvent():
 		broadcast "&7Could be treasure, could be dirt. First shovel wins."
 		exit loop
 
-every 3 hours:
+every 1 hours:
 	triggerWorldEvent()
 
 command /worldreward [<text>]:
