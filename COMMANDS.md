@@ -7,10 +7,14 @@ Player commands need no permission. Admin commands use the
 
 | Command | What it does |
 |---|---|
-| `/quest` | Open your quest menu (9 active quests that rotate as you finish them). |
-| `/bounty` | Show the kill-bounty leaderboard and each hunter's reward. |
+| `/quest` | Open your quest board (27 quest lines, each with 3 tiers; finishing a tier unlocks the next). |
+| `/quest reroll` | Reset all 27 quest lines to tier I with fresh progress and reshuffle the board. Once per day. Also available as the nether-star REROLL button at the bottom of `/quest`. |
+| `/bounty` | Show the kill-bounty leaderboard. Rewards scale with the murderer's kill count AND the current day. |
 | `/bossreward [day]` | List boss loot for every day, or a single day. |
-| `/syncrelic` | Re-grant today's relic if you finished both daily tasks but never received it (op-gated safety net). |
+| `/dailytask` | Show all six of today's daily tasks with progress and rewards. Aliases: `/dailytasks`, `/tasks`. |
+| `/sidebar` | Toggle the sidebar on or off (remembered across relogs). Alias: `/board`. |
+| `/reward` | Open your reward stash (holds rewards that didn't fit in your inventory). Alias: `/rewards`. |
+| `/syncrelic` | Re-grant today's relic if you finished all six daily tasks but never received it (op-gated safety net). |
 
 ## Admin
 
@@ -44,7 +48,7 @@ Player commands need no permission. Admin commands use the
 | Command | What it does |
 |---|---|
 | `/resetme [player]` | Wipe your (or a player's) daily tasks, quests, and bounty, then re-roll fresh quests. |
-| `/completetasks [player]` | Instantly finish both of today's daily tasks (grants rewards and the daily relic). |
+| `/completetasks [player]` | Instantly finish all six of today's daily tasks (grants rewards and the daily relic). |
 | `/testquest complete <name>` | Force-complete a quest by name. |
 | `/testquest uncomplete <name>` | Un-mark a completed quest so it can be earned again. |
 | `/addbounty <amount> [player]` | Put a bounty of that size on a player (use a second account to test the payout). |
