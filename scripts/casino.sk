@@ -1,0 +1,1135 @@
+#
+# NAMI Finale SMP - Father Fortune's Casino (v3)
+#
+# Four-step flow for every game:
+#   1. Hub - pick a game
+#   2. Bet screen - place your stake in the deposit slot, confirm or back
+#   3. Ready screen - START or GO BACK (choice games: make your pick)
+#   4. Animation, then a result screen that stays open, with
+#      PLAY AGAIN (same game's bet screen) and GO BACK (hub)
+#
+# Closing any screen mid-flow refunds the stake. Stakes: iron, gold,
+# emeralds, diamonds, netherite (ingots or blocks), XP bottles, logs.
+# You win what you stake.
+#
+# Depends on: progression.sk (gpDay, npGive), SkBee (GUIs, metadata)
+#
+
+function casStakeOk(t: text) :: boolean:
+	if {_t} is "iron ingot" or "gold ingot" or "emerald" or "diamond" or "netherite ingot" or "experience bottle" or "iron block" or "gold block" or "emerald block" or "diamond block" or "netherite block":
+		return true
+	if {_t} contains "log":
+		return true
+	return false
+
+# Leaderboard value of one unit of a stake item.
+function casValue(t: text) :: number:
+	set {_v} to 1
+	if {_t} contains "netherite":
+		set {_v} to 64
+	else if {_t} contains "diamond":
+		set {_v} to 8
+	else if {_t} contains "emerald":
+		set {_v} to 4
+	else if {_t} contains "gold":
+		set {_v} to 2
+	else if {_t} contains "experience":
+		set {_v} to 2
+	else if {_t} contains "log":
+		set {_v} to 0.25
+	if {_t} contains " block":
+		set {_v} to {_v} * 9
+	return {_v}
+
+# Sounds, winners board, and broadcasts after a game resolves.
+# m: 0 = loss, 1 = push (stake back), 2+ = win multiplier.
+function casResult(p: player, m: integer, stake: item, game: text):
+	set {_t} to "%type of {_stake}%"
+	set {_amt} to item amount of {_stake}
+	if {_m} is 0:
+		play sound "entity.villager.no" with volume 1 to {_p}
+		play sound "block.note_block.bass" with volume 1 to {_p}
+		send "&c[CASINO] The house takes your %{_amt}% %{_t}%. %{_game}% &cshows no mercy." to {_p}
+		stop
+	if {_m} is 1:
+		play sound "entity.villager.trade" with volume 1 to {_p}
+		send "&e[CASINO] You won the round, but the bonus rolled 1x. Your %{_amt}% %{_t}% returns to you." to {_p}
+		stop
+	set {_profit} to ({_m} - 1) * {_amt} * casValue({_t})
+	add {_profit} to {casTop::%{_p}'s uuid%}
+	set {casName::%{_p}'s uuid%} to "%{_p}%"
+	play sound "entity.player.levelup" with volume 1.2 to {_p}
+	send "&a[CASINO] &lWIN! &a%{_m}%x payout: %{_m} * {_amt}% %{_t}%!" to {_p}
+	if {_m} >= 50:
+		broadcast "&d&l[CASINO] JACKPOT! &e%{_p}% &6hit the &d&l50x &6bonus on %{_game}%&6 and won &e%{_m} * {_amt}% %{_t}%&6!"
+		loop all players:
+			play sound "entity.ender_dragon.growl" with volume 0.5 to loop-player
+	else if {_m} >= 5:
+		play sound "entity.ender_dragon.growl" with volume 0.4 to {_p}
+		broadcast "&6[CASINO] &e%{_p}% &6just hit &l%{_m}%x&6 on %{_game}%&6 and won &e%{_m} * {_amt}% %{_t}%&6!"
+	else if {_profit} >= 256:
+		broadcast "&6[CASINO] &e%{_p}% &6walked away from %{_game}%&6 with &e%{_m} * {_amt}% %{_t}%&6!"
+
+# Every game wins 50% of the time. On a win, the bonus ladder decides
+# how big: 2x common, up to a 50x jackpot on any game.
+# Bonus roll on a won round. 52% push (stake back), 36% 2x, 7% 3x,
+# 3.5% 5x, 1.1% 10x, 0.4% 50x. Combined with the 50/50 round, the
+# casino keeps a gentle ~3% edge instead of paying out 153%.
+function casRollMult() :: integer:
+	set {_r} to random integer between 1 and 1000
+	if {_r} <= 520:
+		return 1
+	if {_r} <= 880:
+		return 2
+	if {_r} <= 950:
+		return 3
+	if {_r} <= 985:
+		return 5
+	if {_r} <= 996:
+		return 10
+	return 50
+
+# One weighted slot symbol: 1 iron, 2 gold, 3 diamond, 4 bell, 5 seven.
+function casSymbol() :: integer:
+	set {_r} to random integer between 1 and 100
+	if {_r} <= 34:
+		return 1
+	if {_r} <= 61:
+		return 2
+	if {_r} <= 82:
+		return 3
+	if {_r} <= 95:
+		return 4
+	return 5
+
+function casSymbolItem(s: integer) :: item:
+	if {_s} is 1:
+		return iron ingot named "&fIron"
+	if {_s} is 2:
+		return gold ingot named "&6Gold"
+	if {_s} is 3:
+		return diamond named "&bDiamond"
+	if {_s} is 4:
+		return gold block named "&e&lBELL"
+	return nether star named "&d&lSEVEN"
+
+# Wheel ring: alternating WIN and LOSE segments, nothing to "skip".
+function casWheelSeg(i: integer) :: item:
+	if mod({_i}, 2) is 0:
+		return lime stained glass pane named "&a&lWIN"
+	return red stained glass pane named "&c&lLOSE"
+
+# Ring slot for wheel segment index 1-8, clockwise in a 3-row GUI.
+function casRingSlot(i: integer) :: integer:
+	if {_i} is 1:
+		return 3
+	if {_i} is 2:
+		return 4
+	if {_i} is 3:
+		return 5
+	if {_i} is 4:
+		return 14
+	if {_i} is 5:
+		return 23
+	if {_i} is 6:
+		return 22
+	if {_i} is 7:
+		return 21
+	return 12
+
+# RPS judge. 1 rock, 2 paper, 3 shears. Returns 2 win, 1 tie, 0 loss.
+function casRpsJudge(y: integer, h: integer) :: integer:
+	if {_y} is {_h}:
+		return 1
+	if {_y} is 1:
+		if {_h} is 3:
+			return 2
+		return 0
+	if {_y} is 2:
+		if {_h} is 1:
+			return 2
+		return 0
+	if {_h} is 2:
+		return 2
+	return 0
+
+function casRpsItem(h: integer) :: item:
+	if {_h} is 1:
+		return cobblestone named "&7&lHOUSE: ROCK"
+	if {_h} is 2:
+		return paper named "&f&lHOUSE: PAPER"
+	return shears named "&c&lHOUSE: SHEARS"
+
+# Game icon with payout lore, shared by the hub and the bet/ready headers.
+function casGameIcon(k: text) :: item:
+	if {_k} is "coinflip":
+		set {_i} to gold ingot named "&e&lCOINFLIP"
+		set lore of {_i} to "&7Heads or tails. Pure nerve.", "&a50/50 to win &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	else if {_k} is "dice":
+		set {_i} to bone named "&f&lDICE DUEL"
+		set lore of {_i} to "&7You roll. The house rolls.", "&7Highest die wins. Ties reroll.", "&a50/50 to win &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	else if {_k} is "slots":
+		set {_i} to jukebox named "&d&lSLOTS"
+		set lore of {_i} to "&7Three spinning reels. One payline.", "&7Triples show your bonus tier:", "&fIron 2x &7- &6Gold 3x &7- &bDiamond 4x &7- &eBell 5-10x", "&d&lSEVENS: &6&l50x JACKPOT", "&a50/50 to win" and "&8Click to place your bet."
+	else if {_k} is "wheel":
+		set {_i} to compass named "&b&lWHEEL OF FORTUNE"
+		set lore of {_i} to "&7The ball circles an honest ring:", "&7half &aWIN&7, half &cLOSE&7.", "&a50/50 to win &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	else if {_k} is "highlow":
+		set {_i} to paper named "&a&lHIGH-LOW"
+		set lore of {_i} to "&7A card shows 2-12. Call the next", "&7one higher or lower.", "&a50/50 to win &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	else if {_k} is "rps":
+		set {_i} to shears named "&c&lROCK PAPER SHEARS"
+		set lore of {_i} to "&7Beat the house's hand.", "&a50/50 to win &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	else if {_k} is "sevens":
+		set {_i} to clock named "&6&lSEVENS"
+		set lore of {_i} to "&7Two dice roll. Call the total:", "&7under, over, or lucky 7.", "&a50/50 to win &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	else:
+		set {_i} to chest named "&2&lSHELL GAME"
+		set lore of {_i} to "&7Four chests. One holds the emerald.", "&a50/50 to find it &7- bonus ladder up to &d50x" and "&8Click to place your bet."
+	return {_i}
+
+function casGameName(k: text) :: text:
+	if {_k} is "coinflip":
+		return "&6Coinflip"
+	if {_k} is "dice":
+		return "&fDice Duel"
+	if {_k} is "slots":
+		return "&dSlots"
+	if {_k} is "wheel":
+		return "&bthe Wheel"
+	if {_k} is "highlow":
+		return "&aHigh-Low"
+	if {_k} is "rps":
+		return "&cRock Paper Shears"
+	if {_k} is "sevens":
+		return "&6Sevens"
+	return "&2the Shell Game"
+
+# ---------- screens (no waits in functions) ----------
+
+function casHub(p: player):
+	set {_g} to chest inventory with 6 rows named "&8FATHER FORTUNE'S CASINO"
+	loop 54 times:
+		set {_f} to black stained glass pane
+		set name of {_f} to "&7 "
+		set slot (loop-value - 1) of {_g} to {_f}
+	set {_i} to book
+	set name of {_i} to "&6&lHOW THIS WORKS"
+	set lore of {_i} to "&71. Click a game below.", "&72. Place your stake in the deposit slot.", "&73. Confirm, then hit START.", "&8Stakes: iron, gold, emeralds, diamonds,", "&8netherite (ingots or blocks), XP bottles, logs.", "&aEvery game: 50/50 to win.", "&7Wins roll a bonus: &fstake back &7up to &d50x jackpot.", "&e&lYou win what you stake." and "&8Closing a screen refunds your bet."
+	set slot 4 of {_g} to {_i}
+	set slot 10 of {_g} to casGameIcon("coinflip")
+	set slot 12 of {_g} to casGameIcon("dice")
+	set slot 14 of {_g} to casGameIcon("slots")
+	set slot 16 of {_g} to casGameIcon("wheel")
+	set slot 28 of {_g} to casGameIcon("highlow")
+	set slot 30 of {_g} to casGameIcon("rps")
+	set slot 32 of {_g} to casGameIcon("sevens")
+	set slot 34 of {_g} to casGameIcon("shell")
+	set {_i} to emerald block
+	set name of {_i} to "&a&lTOP WINNERS"
+	set {_l1} to "&7Nobody yet. Be the legend."
+	set {_l2} to "&8 "
+	set {_l3} to "&8 "
+	set {_b1} to 0
+	set {_b2} to 0
+	set {_b3} to 0
+	loop {casTop::*}:
+		if loop-value > {_b1}:
+			set {_b3} to {_b2}
+			set {_l3} to {_l2}
+			set {_b2} to {_b1}
+			set {_l2} to {_l1}
+			set {_b1} to loop-value
+			set {_l1} to "&e%{casName::%loop-index%}% &7- %round(loop-value)% pts"
+		else if loop-value > {_b2}:
+			set {_b3} to {_b2}
+			set {_l3} to {_l2}
+			set {_b2} to loop-value
+			set {_l2} to "&e%{casName::%loop-index%}% &7- %round(loop-value)% pts"
+		else if loop-value > {_b3}:
+			set {_b3} to loop-value
+			set {_l3} to "&e%{casName::%loop-index%}% &7- %round(loop-value)% pts"
+	set lore of {_i} to "&7Biggest profits so far:", {_l1}, {_l2} and {_l3}
+	set slot 45 of {_g} to {_i}
+	set {_i} to sunflower
+	set name of {_i} to "&e&lFREE SPINS"
+	if {casFreeDay::%{_p}'s uuid%} is not "%gpDay()%":
+		set {_left} to 3
+	else:
+		set {_left} to 3 - ({casFreeN::%{_p}'s uuid%} ? 0)
+	if {_left} <= 0:
+		set lore of {_i} to "&7Three free slots spins every day.", "&cAll used for today." and "&8Come back tomorrow."
+	else:
+		set lore of {_i} to "&7Three free slots spins every day.", "&7No stake needed. Real prizes." and "&a&lSPINS LEFT TODAY: %{_left}%"
+	set slot 49 of {_g} to {_i}
+	set {_i} to paper
+	set name of {_i} to "&7House Rules"
+	set lore of {_i} to "&8Closing any bet screen refunds you.", "&8Overflow winnings land in /reward." and "&8The Father judges no one."
+	set slot 53 of {_g} to {_i}
+	open {_g} to {_p}
+
+function casBetScreen(p: player):
+	set {_k} to {casGame::%{_p}'s uuid%}
+	set {_g} to chest inventory with 3 rows named "&8CASINO BET"
+	loop 27 times:
+		set {_f} to black stained glass pane
+		set name of {_f} to "&7 "
+		set slot (loop-value - 1) of {_g} to {_f}
+	set slot 4 of {_g} to casGameIcon({_k})
+	set {_i} to paper
+	set name of {_i} to "&e&lPLACE STAKE &7→"
+	set lore of {_i} to "&7Put your bet in the empty slot", "&7to the right, then CONFIRM." and "&8Shift-click is disabled here."
+	set slot 10 of {_g} to {_i}
+	set slot 11 of {_g} to air
+	set {_i} to lime stained glass pane
+	set name of {_i} to "&a&lCONFIRM BET"
+	set slot 14 of {_g} to {_i}
+	set {_i} to red stained glass pane
+	set name of {_i} to "&c&lBACK TO GAMES"
+	set slot 16 of {_g} to {_i}
+	open {_g} to {_p}
+
+function casReadyScreen(p: player):
+	set {_k} to {casGame::%{_p}'s uuid%}
+	set {_g} to chest inventory with 3 rows named "&8CASINO READY"
+	loop 27 times:
+		set {_f} to black stained glass pane
+		set name of {_f} to "&7 "
+		set slot (loop-value - 1) of {_g} to {_f}
+	set slot 4 of {_g} to casGameIcon({_k})
+	set {_s} to {casStake::%{_p}'s uuid%}
+	set {_d} to {_s}
+	set name of {_d} to "&e&lYOUR STAKE"
+	set slot 8 of {_g} to {_d}
+	set {_i} to lime stained glass pane
+	set name of {_i} to "&a&lSTART!"
+	set slot 12 of {_g} to {_i}
+	set {_i} to red stained glass pane
+	set name of {_i} to "&c&lGO BACK &7(refund)"
+	set slot 14 of {_g} to {_i}
+	open {_g} to {_p}
+
+function casResultScreen(p: player, m: integer, stake: item, k: text):
+	set {_g} to chest inventory with 3 rows named "&8CASINO RESULT"
+	loop 27 times:
+		set {_f} to black stained glass pane
+		set name of {_f} to "&7 "
+		set slot (loop-value - 1) of {_g} to {_f}
+	set {_t} to "%type of {_stake}%"
+	set {_amt} to item amount of {_stake}
+	if {_m} is 0:
+		set {_i} to red stained glass pane
+		set name of {_i} to "&c&lHOUSE WINS"
+		set lore of {_i} to "&7You lost &c%{_amt}% %{_t}%" and "&8%casGameName({_k})%&8 keeps its secrets."
+	else if {_m} is 1:
+		set {_i} to yellow stained glass pane
+		set name of {_i} to "&e&lPUSH"
+		set lore of {_i} to "&7Your &e%{_amt}% %{_t}% &7was returned."
+	else:
+		set {_i} to lime stained glass pane
+		set name of {_i} to "&a&lYOU WON %{_m} * {_amt}% %{_t}%!"
+		set lore of {_i} to "&7A &f%{_m}%x &7payout from %casGameName({_k})%&7."
+	set slot 4 of {_g} to {_i}
+	set {_i} to lime stained glass pane
+	set name of {_i} to "&a&lPLAY AGAIN"
+	set lore of {_i} to "&7Back to the bet screen."
+	set slot 12 of {_g} to {_i}
+	set {_i} to red stained glass pane
+	set name of {_i} to "&c&lGO BACK"
+	set lore of {_i} to "&7Back to the games."
+	set slot 14 of {_g} to {_i}
+	open {_g} to {_p}
+
+function casPickScreen(p: player):
+	set {_k} to {casGame::%{_p}'s uuid%}
+	set {_u} to "%{_p}'s uuid%"
+	if {_k} is "highlow":
+		set {casN::%{_u}%} to random integer between 2 and 12
+		set {_g} to chest inventory with 3 rows named "&8CASINO HIGH-LOW"
+		loop 27 times:
+			set {_f} to black stained glass pane
+			set name of {_f} to "&7 "
+			set slot (loop-value - 1) of {_g} to {_f}
+		set {_c} to paper named "&f&lCARD: %{casN::%{_u}%}%"
+		set slot 4 of {_g} to {_c}
+		set {_hi} to lime stained glass pane named "&a&lHIGHER"
+		set slot 11 of {_g} to {_hi}
+		set {_lo} to red stained glass pane named "&c&lLOWER"
+		set slot 15 of {_g} to {_lo}
+		set {_b} to barrier named "&c&lCANCEL &7(refund)"
+		set slot 26 of {_g} to {_b}
+		open {_g} to {_p}
+	else if {_k} is "rps":
+		set {_g} to chest inventory with 3 rows named "&8CASINO ROCK PAPER SHEARS"
+		loop 27 times:
+			set {_f} to black stained glass pane
+			set name of {_f} to "&7 "
+			set slot (loop-value - 1) of {_g} to {_f}
+		set {_h} to shears named "&c&lPICK YOUR HAND"
+		set slot 4 of {_g} to {_h}
+		set {_r} to cobblestone named "&7&lROCK"
+		set slot 11 of {_g} to {_r}
+		set {_pa} to paper named "&f&lPAPER"
+		set slot 13 of {_g} to {_pa}
+		set {_sc} to shears named "&c&lSHEARS"
+		set slot 15 of {_g} to {_sc}
+		set {_b} to barrier named "&c&lCANCEL &7(refund)"
+		set slot 26 of {_g} to {_b}
+		open {_g} to {_p}
+	else if {_k} is "sevens":
+		set {_g} to chest inventory with 3 rows named "&8CASINO SEVENS"
+		loop 27 times:
+			set {_f} to black stained glass pane
+			set name of {_f} to "&7 "
+			set slot (loop-value - 1) of {_g} to {_f}
+		set {_h} to clock named "&6&lPICK YOUR BET"
+		set slot 4 of {_g} to {_h}
+		set {_un} to red stained glass pane named "&c&lUNDER 7"
+		set slot 11 of {_g} to {_un}
+		set {_ex} to nether star named "&e&lLUCKY 7"
+		set slot 13 of {_g} to {_ex}
+		set {_ov} to lime stained glass pane named "&a&lOVER 7"
+		set slot 15 of {_g} to {_ov}
+		set {_b} to barrier named "&c&lCANCEL &7(refund)"
+		set slot 26 of {_g} to {_b}
+		open {_g} to {_p}
+	else:
+		set {_g} to chest inventory with 3 rows named "&8CASINO SHELL GAME"
+		loop 27 times:
+			set {_f} to black stained glass pane
+			set name of {_f} to "&7 "
+			set slot (loop-value - 1) of {_g} to {_f}
+		set {_h} to chest named "&2&lPICK A CHEST"
+		set lore of {_h} to "&7One emerald wins. The iron chest" and "&7and two empties pay nothing."
+		set slot 4 of {_g} to {_h}
+		set {_c1} to chest named "&2&lCHEST ONE"
+		set slot 10 of {_g} to {_c1}
+		set {_c2} to chest named "&2&lCHEST TWO"
+		set slot 12 of {_g} to {_c2}
+		set {_c3} to chest named "&2&lCHEST THREE"
+		set slot 14 of {_g} to {_c3}
+		set {_c4} to chest named "&2&lCHEST FOUR"
+		set slot 16 of {_g} to {_c4}
+		set {_b} to barrier named "&c&lCANCEL &7(refund)"
+		set slot 26 of {_g} to {_b}
+		play sound "block.chest.open" with volume 1 to {_p}
+		open {_g} to {_p}
+
+# ---------- npc + admin ----------
+
+command /casino [<text>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		if arg-1 is "spawn":
+			spawn a villager at player:
+				set name of event-entity to "&6&lFather Fortune"
+				set metadata value "namicasino" of event-entity to true
+				set ai of event-entity to false
+			send "&aFather Fortune has set up shop where you stand. Right-click him to gamble." to executor
+		else if arg-1 is "remove":
+			loop all entities:
+				if metadata value "namicasino" of loop-entity is set:
+					delete loop-entity
+			send "&aFather Fortune has been escorted out." to executor
+		else:
+			send "&e/casino spawn  (place the NPC where you stand)" to executor
+			send "&e/casino remove (remove all casino NPCs)" to executor
+
+on right click on villager:
+	if metadata value "namicasino" of event-entity is set:
+		cancel event
+		play sound "entity.villager.trade" with volume 1 to player
+		casHub(player)
+
+on damage:
+	if metadata value "namicasino" of victim is set:
+		cancel event
+
+# Crash recovery: a stake stuck in variables from a crash mid-flow is
+# returned on the player's next join.
+on join:
+	if {casStake::%player's uuid%} is set:
+		npGive(player, {casStake::%player's uuid%})
+		delete {casStake::%player's uuid%}
+		delete {casGame::%player's uuid%}
+		delete {casBusy::%player's uuid%}
+		delete {casKeep::%player's uuid%}
+		send "&e[CASINO] The Father returns the stake you left behind." to player
+
+# ---------- refunds on close ----------
+
+on inventory close:
+	set {_u} to "%player's uuid%"
+	set {_n} to "%name of event-inventory%"
+	if {_n} contains "CASINO BET" or "CASINO READY" or "CASINO HIGH-LOW" or "CASINO ROCK PAPER SHEARS" or "CASINO SEVENS" or "CASINO SHELL GAME":
+		if {casKeep::%{_u}%} is set:
+			delete {casKeep::%{_u}%}
+			stop
+		# return whatever sits in the deposit slot. Items can only ever
+		# exist in slot 11 (every other slot is cancelled), so sweeping
+		# the whole GUI would hand out the decorative game icons too.
+		if {_n} contains "CASINO BET":
+			set {_it} to slot 11 of event-inventory
+			set {_tt} to "%type of {_it}%"
+			if {_tt} does not contain "air":
+				npGive(player, {_it})
+		if {casStake::%{_u}%} is set:
+			npGive(player, {casStake::%{_u}%})
+			delete {casStake::%{_u}%}
+			send "&e[CASINO] Bet cancelled, stake returned." to player
+		delete {casGame::%{_u}%}
+		delete {casBusy::%{_u}%}
+		delete {casN::%{_u}%}
+		delete {casN2::%{_u}%}
+	else if {_n} contains "CASINO RESULT":
+		if {casKeep::%{_u}%} is set:
+			delete {casKeep::%{_u}%}
+			stop
+		delete {casGame::%{_u}%}
+
+# ---------- clicks ----------
+
+on inventory click:
+	set {_u} to "%player's uuid%"
+	set {_inv} to "%name of event-inventory%"
+	if {_inv} contains "FATHER FORTUNE":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 49:
+			if {casFreeDay::%{_u}%} is not "%gpDay()%":
+				set {casFreeDay::%{_u}%} to "%gpDay()%"
+				set {casFreeN::%{_u}%} to 0
+			if {casFreeN::%{_u}%} >= 3:
+				play sound "entity.villager.no" with volume 1 to player
+				stop
+			if {casBusy::%{_u}%} is set:
+				stop
+			add 1 to {casFreeN::%{_u}%}
+			set {casBusy::%{_u}%} to true
+			set {casKeep::%{_u}%} to true
+			set {_g} to chest inventory with 3 rows named "&8CASINO SLOTS (FREE)"
+			loop 27 times:
+				set {_f} to black stained glass pane
+				set name of {_f} to "&7 "
+				set slot (loop-value - 1) of {_g} to {_f}
+			open {_g} to player
+			loop 16 times:
+				wait 3 ticks
+				if loop-value <= 8:
+					set {_s1} to casSymbol()
+					set slot 11 of {_g} to casSymbolItem({_s1})
+				if loop-value <= 12:
+					set {_s2} to casSymbol()
+					set slot 13 of {_g} to casSymbolItem({_s2})
+				set {_s3} to casSymbol()
+				set slot 15 of {_g} to casSymbolItem({_s3})
+				play sound "block.note_block.pling" with volume 0.5 to player
+				if loop-value is 8 or 12:
+					play sound "entity.player.levelup" with volume 0.3 to player
+			wait 10 ticks
+			set {_low} to {_s1}
+			if {_s2} < {_low}:
+				set {_low} to {_s2}
+			if {_s3} < {_low}:
+				set {_low} to {_s3}
+			if {_low} is 5:
+				npGive(player, 32 diamonds)
+				broadcast "&6[CASINO] &e%player% &6hit &d&lTHREE SEVENS &6on their FREE spin! 32 diamonds!"
+				play sound "entity.ender_dragon.growl" with volume 0.5 to player
+			else if {_low} is 4:
+				npGive(player, 12 diamonds)
+				send "&a[CASINO] Free spin prize: 12 diamonds!" to player
+			else if {_low} is 3:
+				npGive(player, 4 diamonds)
+				send "&a[CASINO] Free spin prize: 4 diamonds!" to player
+			else if {_low} is 2:
+				npGive(player, 8 gold ingots)
+				send "&a[CASINO] Free spin prize: 8 gold ingots!" to player
+			else:
+				npGive(player, 8 iron ingots)
+				send "&a[CASINO] Free spin prize: 8 iron ingots!" to player
+			play sound "entity.player.levelup" with volume 1 to player
+			delete {casBusy::%{_u}%}
+			wait 20 ticks
+			if player is online:
+				casHub(player)
+			stop
+		set {_k} to ""
+		if {_s} is 10:
+			set {_k} to "coinflip"
+		else if {_s} is 12:
+			set {_k} to "dice"
+		else if {_s} is 14:
+			set {_k} to "slots"
+		else if {_s} is 16:
+			set {_k} to "wheel"
+		else if {_s} is 28:
+			set {_k} to "highlow"
+		else if {_s} is 30:
+			set {_k} to "rps"
+		else if {_s} is 32:
+			set {_k} to "sevens"
+		else if {_s} is 34:
+			set {_k} to "shell"
+		if {_k} is not "":
+			if {casBusy::%{_u}%} is set:
+				stop
+			set {casGame::%{_u}%} to {_k}
+			set {casKeep::%{_u}%} to true
+			casBetScreen(player)
+	else if {_inv} contains "CASINO BET":
+		if clicked inventory is player's inventory:
+			if "%click type%" contains "shift":
+				cancel event
+				send "&7[CASINO] Place your stake in the deposit slot directly." to player
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 11:
+			stop
+		cancel event
+		if {_s} is 14:
+			set {_dep} to slot 11 of event-inventory
+			set {_tt} to "%type of {_dep}%"
+			if {_tt} contains "air":
+				play sound "block.note_block.bass" with volume 1 to player
+				send "&c[CASINO] Place a stake in the deposit slot first." to player
+				stop
+			if casStakeOk({_tt}) is false:
+				npGive(player, {_dep})
+				set slot 11 of event-inventory to air
+				delete {casGame::%{_u}%}
+				close player's inventory
+				play sound "entity.villager.no" with volume 1 to player
+				send "&c[CASINO] Invalid stake. The Father accepts: iron, gold, emeralds, diamonds, netherite (ingots or blocks), XP bottles, logs." to player
+				stop
+			set {casStake::%{_u}%} to {_dep}
+			set slot 11 of event-inventory to air
+			set {casKeep::%{_u}%} to true
+			play sound "entity.villager.trade" with volume 1 to player
+			set {_k} to {casGame::%{_u}%}
+			if {_k} is "highlow" or "rps" or "sevens" or "shell":
+				casPickScreen(player)
+			else:
+				casReadyScreen(player)
+		else if {_s} is 16:
+			set {_dep} to slot 11 of event-inventory
+			set {_tt} to "%type of {_dep}%"
+			if {_tt} does not contain "air":
+				npGive(player, {_dep})
+				set slot 11 of event-inventory to air
+			delete {casGame::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			casHub(player)
+	else if {_inv} contains "CASINO READY":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 14:
+			npGive(player, {casStake::%{_u}%})
+			delete {casStake::%{_u}%}
+			delete {casGame::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			send "&e[CASINO] Stake returned." to player
+			casHub(player)
+			stop
+		if {_s} is not 12:
+			stop
+		if {casBusy::%{_u}%} is set:
+			stop
+		set {casBusy::%{_u}%} to true
+		set {casKeep::%{_u}%} to true
+		set {_stake} to {casStake::%{_u}%}
+		delete {casStake::%{_u}%}
+		set {_k} to {casGame::%{_u}%}
+		if {_k} is "coinflip":
+			set {_g} to chest inventory with 3 rows named "&8CASINO COINFLIP"
+			loop 27 times:
+				set {_f} to black stained glass pane
+				set name of {_f} to "&7 "
+				set slot (loop-value - 1) of {_g} to {_f}
+			open {_g} to player
+			loop 10 times:
+				if loop-value <= 6:
+					wait 3 ticks
+				else if loop-value <= 8:
+					wait 5 ticks
+				else:
+					wait 8 ticks
+				if mod(loop-value, 2) is 0:
+					set {_c} to gold ingot named "&6&lHEADS"
+				else:
+					set {_c} to iron ingot named "&f&lTAILS"
+				set slot 13 of {_g} to {_c}
+				play sound "block.note_block.pling" with volume 0.6 to player
+			wait 8 ticks
+			set {_r} to random integer between 1 and 100
+			if {_r} <= 50:
+				set slot 13 of {_g} to gold ingot named "&6&lHEADS - YOU WIN"
+				set {_m} to casRollMult()
+			else:
+				set slot 13 of {_g} to iron ingot named "&f&lTAILS - HOUSE WINS"
+				set {_m} to 0
+		else if {_k} is "dice":
+			set {_g} to chest inventory with 3 rows named "&8CASINO DICE DUEL"
+			loop 27 times:
+				set {_f} to black stained glass pane
+				set name of {_f} to "&7 "
+				set slot (loop-value - 1) of {_g} to {_f}
+			set {_h} to bone named "&f&lDICE DUEL"
+			set lore of {_h} to "&7Highest die wins. Ties reroll." and "&7The item count IS the roll."
+			set slot 4 of {_g} to {_h}
+			open {_g} to player
+			loop 10 times:
+				wait 3 ticks
+				set {_yd} to random integer between 1 and 6
+				set {_hd} to random integer between 1 and 6
+				set {_di} to {_yd} of bone
+				set name of {_di} to "&a&lYOU: %{_yd}%"
+				set slot 12 of {_g} to {_di}
+				set {_di} to {_hd} of bone
+				set name of {_di} to "&c&lHOUSE: %{_hd}%"
+				set slot 14 of {_g} to {_di}
+				play sound "entity.item.pickup" with volume 0.6 to player
+			wait 10 ticks
+			while {_yd} is {_hd}:
+				send "&e[CASINO] Tie! Rolling again..." to player
+				play sound "entity.villager.trade" with volume 0.8 to player
+				loop 6 times:
+					wait 3 ticks
+					set {_yd} to random integer between 1 and 6
+					set {_hd} to random integer between 1 and 6
+					set {_di} to {_yd} of bone
+					set name of {_di} to "&a&lYOU: %{_yd}%"
+					set slot 12 of {_g} to {_di}
+					set {_di} to {_hd} of bone
+					set name of {_di} to "&c&lHOUSE: %{_hd}%"
+					set slot 14 of {_g} to {_di}
+					play sound "entity.item.pickup" with volume 0.6 to player
+				wait 8 ticks
+			if {_yd} > {_hd}:
+				set {_m} to casRollMult()
+			else:
+				set {_m} to 0
+		else if {_k} is "slots":
+			set {_g} to chest inventory with 3 rows named "&8CASINO SLOTS"
+			loop 27 times:
+				set {_f} to black stained glass pane
+				set name of {_f} to "&7 "
+				set slot (loop-value - 1) of {_g} to {_f}
+			open {_g} to player
+			# decide the outcome up front; the reels land honestly on it
+			set {_wroll} to random integer between 1 and 2
+			if {_wroll} is 1:
+				set {_m} to casRollMult()
+				if {_m} is 2:
+					set {_sym} to 1
+				else if {_m} is 3:
+					set {_sym} to 2
+				else if {_m} is 5:
+					set {_sym} to 3
+				else if {_m} is 50:
+					set {_sym} to 5
+				else:
+					set {_sym} to 4
+				set {_f1} to {_sym}
+				set {_f2} to {_sym}
+				set {_f3} to {_sym}
+				# a push (1x) lands as a pair, not a triple
+				if {_m} is 1:
+					set {_sym} to random integer between 1 and 3
+					set {_f1} to {_sym}
+					set {_f2} to {_sym}
+					set {_f3} to {_sym} + 1
+			else:
+				set {_m} to 0
+				# losing reels show three different symbols, no pair teasing
+				set {_f1} to random integer between 1 and 5
+				set {_f2} to random integer between 1 and 5
+				while {_f2} is {_f1}:
+					set {_f2} to random integer between 1 and 5
+				set {_f3} to random integer between 1 and 5
+				while {_f3} is {_f1} or {_f2}:
+					set {_f3} to random integer between 1 and 5
+			loop 16 times:
+				wait 3 ticks
+				if loop-value < 8:
+					set slot 11 of {_g} to casSymbolItem(casSymbol())
+				else if loop-value is 8:
+					set slot 11 of {_g} to casSymbolItem({_f1})
+				if loop-value < 12:
+					set slot 13 of {_g} to casSymbolItem(casSymbol())
+				else if loop-value is 12:
+					set slot 13 of {_g} to casSymbolItem({_f2})
+				if loop-value < 16:
+					set slot 15 of {_g} to casSymbolItem(casSymbol())
+				else:
+					set slot 15 of {_g} to casSymbolItem({_f3})
+				play sound "block.note_block.pling" with volume 0.5 to player
+				if loop-value is 8 or 12:
+					play sound "entity.player.levelup" with volume 0.3 to player
+			wait 10 ticks
+		else:
+			set {_g} to chest inventory with 3 rows named "&8CASINO WHEEL"
+			loop 27 times:
+				set {_f} to black stained glass pane
+				set name of {_f} to "&7 "
+				set slot (loop-value - 1) of {_g} to {_f}
+			set {_h} to compass named "&b&lWHEEL OF FORTUNE"
+			set lore of {_h} to "&7The ball circles the ring" and "&7and lands where it pleases."
+			set slot 0 of {_g} to {_h}
+			loop 8 times:
+				set {_rs} to casRingSlot(loop-value)
+				set slot {_rs} of {_g} to casWheelSeg(loop-value)
+			open {_g} to player
+			set {_t4} to random integer between 1 and 4
+			set {_wroll} to random integer between 1 and 2
+			if {_wroll} is 1:
+				set {_m} to casRollMult()
+				set {_target} to {_t4} * 2
+			else:
+				set {_m} to 0
+				# loss segments are the three 0x ones only (never the 5x)
+				set {_t3} to random integer between 1 and 3
+				set {_target} to ({_t3} * 2) - 1
+			set {_steps} to 16 + {_target}
+			set {_prev} to 0
+			loop 24 times:
+				if loop-value > {_steps}:
+					stop loop
+				if loop-value <= 10:
+					wait 2 ticks
+				else if loop-value <= 16:
+					wait 4 ticks
+				else:
+					wait 6 ticks
+				if {_prev} is not 0:
+					set {_ps} to casRingSlot({_prev})
+					set slot {_ps} of {_g} to casWheelSeg({_prev})
+				set {_idx} to mod(loop-value - 1, 8) + 1
+				set {_rs} to casRingSlot({_idx})
+				set slot {_rs} of {_g} to snowball named "&f&lTHE BALL"
+				set {_prev} to {_idx}
+				play sound "block.chest.open" with volume 0.5 to player
+			wait 8 ticks
+			set {_rs} to casRingSlot({_target})
+			set slot {_rs} of {_g} to casWheelSeg({_target})
+			if {_m} >= 2:
+				set slot 13 of {_g} to lime stained glass pane named "&a&lWIN! &fBonus: %{_m}%x"
+			else if {_m} is 1:
+				set slot 13 of {_g} to yellow stained glass pane named "&e&lPUSH &7- stake back"
+			else:
+				set slot 13 of {_g} to red stained glass pane named "&c&lLOSE"
+		if {_m} >= 1:
+			loop {_m} times:
+				npGive(player, {_stake})
+		casResult(player, {_m}, {_stake}, casGameName({_k}))
+		delete {casStake::%{_u}%}
+		delete {casBusy::%{_u}%}
+		wait 20 ticks
+		if player is online:
+			set {casKeep::%{_u}%} to true
+			casResultScreen(player, {_m}, {_stake}, {_k})
+	else if {_inv} contains "CASINO RESULT":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 12:
+			if {casGame::%{_u}%} is set:
+				set {casKeep::%{_u}%} to true
+				casBetScreen(player)
+		else if {_s} is 14:
+			delete {casGame::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			casHub(player)
+	else if {_inv} contains "CASINO HIGH-LOW":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		if {casGame::%{_u}%} is not "highlow":
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 26:
+			npGive(player, {casStake::%{_u}%})
+			delete {casStake::%{_u}%}
+			delete {casGame::%{_u}%}
+			delete {casN::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			send "&e[CASINO] Stake returned." to player
+			casHub(player)
+			stop
+		if {_s} is 11 or 15:
+			if {casBusy::%{_u}%} is set:
+				stop
+			set {casBusy::%{_u}%} to true
+			set {_stake} to {casStake::%{_u}%}
+			delete {casStake::%{_u}%}
+			set {_a} to {casN::%{_u}%}
+			delete {casN::%{_u}%}
+			set slot 11 of event-inventory to black stained glass pane named "&7 "
+			set slot 15 of event-inventory to black stained glass pane named "&7 "
+			set {_wroll} to random integer between 1 and 2
+			set {_lo} to {_a} + 1
+			set {_hi} to {_a} - 1
+			if {_wroll} is 1:
+				if {_s} is 11:
+					set {_b} to random integer between {_lo} and 13
+				else:
+					set {_b} to random integer between 1 and {_hi}
+			else:
+				if {_s} is 11:
+					set {_b} to random integer between 1 and {_hi}
+				else:
+					set {_b} to random integer between {_lo} and 13
+			loop 8 times:
+				wait 3 ticks
+				set {_show} to random integer between 1 and 13
+				set slot 13 of event-inventory to paper named "&f&l%{_show}%"
+				play sound "block.note_block.pling" with volume 0.5 to player
+			wait 8 ticks
+			set slot 13 of event-inventory to paper named "&e&lNEXT CARD: %{_b}%"
+			if {_wroll} is 1:
+				set {_m} to casRollMult()
+			else:
+				set {_m} to 0
+			if {_m} >= 1:
+				loop {_m} times:
+					npGive(player, {_stake})
+			casResult(player, {_m}, {_stake}, "&aHigh-Low")
+			delete {casStake::%{_u}%}
+			delete {casBusy::%{_u}%}
+			wait 20 ticks
+			if player is online:
+				set {casKeep::%{_u}%} to true
+				casResultScreen(player, {_m}, {_stake}, "highlow")
+	else if {_inv} contains "CASINO ROCK PAPER SHEARS":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		if {casGame::%{_u}%} is not "rps":
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 26:
+			npGive(player, {casStake::%{_u}%})
+			delete {casStake::%{_u}%}
+			delete {casGame::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			send "&e[CASINO] Stake returned." to player
+			casHub(player)
+			stop
+		if {_s} is 11 or 13 or 15:
+			if {casBusy::%{_u}%} is set:
+				stop
+			set {casBusy::%{_u}%} to true
+			set {_stake} to {casStake::%{_u}%}
+			delete {casStake::%{_u}%}
+			set {_you} to 1
+			if {_s} is 13:
+				set {_you} to 2
+			if {_s} is 15:
+				set {_you} to 3
+			set slot 11 of event-inventory to black stained glass pane named "&7 "
+			set slot 13 of event-inventory to black stained glass pane named "&7 "
+			set slot 15 of event-inventory to black stained glass pane named "&7 "
+			if {_you} is 1:
+				set slot 4 of event-inventory to cobblestone named "&a&lYOU: ROCK"
+			else if {_you} is 2:
+				set slot 4 of event-inventory to paper named "&a&lYOU: PAPER"
+			else:
+				set slot 4 of event-inventory to shears named "&a&lYOU: SHEARS"
+			set {_wroll} to random integer between 1 and 2
+			if {_wroll} is 1:
+				if {_you} is 1:
+					set {_hf} to 3
+				else if {_you} is 2:
+					set {_hf} to 1
+				else:
+					set {_hf} to 2
+			else:
+				if {_you} is 1:
+					set {_hf} to 2
+				else if {_you} is 2:
+					set {_hf} to 3
+				else:
+					set {_hf} to 1
+			loop 6 times:
+				wait 3 ticks
+				set {_h} to random integer between 1 and 3
+				set slot 13 of event-inventory to casRpsItem({_h})
+				play sound "block.note_block.bass" with volume 0.6 to player
+			wait 8 ticks
+			set slot 13 of event-inventory to casRpsItem({_hf})
+			if {_wroll} is 1:
+				set {_m} to casRollMult()
+			else:
+				set {_m} to 0
+			if {_m} >= 1:
+				loop {_m} times:
+					npGive(player, {_stake})
+			casResult(player, {_m}, {_stake}, "&cRock Paper Shears")
+			delete {casStake::%{_u}%}
+			delete {casBusy::%{_u}%}
+			wait 20 ticks
+			if player is online:
+				set {casKeep::%{_u}%} to true
+				casResultScreen(player, {_m}, {_stake}, "rps")
+	else if {_inv} contains "CASINO SEVENS":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		if {casGame::%{_u}%} is not "sevens":
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 26:
+			npGive(player, {casStake::%{_u}%})
+			delete {casStake::%{_u}%}
+			delete {casGame::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			send "&e[CASINO] Stake returned." to player
+			casHub(player)
+			stop
+		if {_s} is 11 or 13 or 15:
+			if {casBusy::%{_u}%} is set:
+				stop
+			set {casBusy::%{_u}%} to true
+			set {_stake} to {casStake::%{_u}%}
+			delete {casStake::%{_u}%}
+			set {_bet} to {_s}
+			set slot 11 of event-inventory to black stained glass pane named "&7 "
+			set slot 13 of event-inventory to black stained glass pane named "&7 "
+			set slot 15 of event-inventory to black stained glass pane named "&7 "
+			set {_wroll} to random integer between 1 and 2
+			if {_bet} is 11:
+				if {_wroll} is 1:
+					set {_sum} to random integer between 2 and 6
+				else:
+					set {_sum} to random integer between 7 and 12
+			else if {_bet} is 13:
+				if {_wroll} is 1:
+					set {_sum} to 7
+				else:
+					set {_sum} to random integer between 2 and 6
+					if (random integer between 1 and 2) is 1:
+						set {_sum} to random integer between 8 and 12
+			else:
+				if {_wroll} is 1:
+					set {_sum} to random integer between 8 and 12
+				else:
+					set {_sum} to random integer between 2 and 7
+			set {_dlo} to {_sum} - 6
+			if {_dlo} < 1:
+				set {_dlo} to 1
+			set {_dhi} to {_sum} - 1
+			if {_dhi} > 6:
+				set {_dhi} to 6
+			set {_d1f} to random integer between {_dlo} and {_dhi}
+			set {_d2f} to {_sum} - {_d1f}
+			loop 10 times:
+				wait 3 ticks
+				set {_d1} to random integer between 1 and 6
+				set {_d2} to random integer between 1 and 6
+				set {_di} to {_d1} of bone
+				set name of {_di} to "&f&lDIE: %{_d1}%"
+				set slot 12 of event-inventory to {_di}
+				set {_di} to {_d2} of bone
+				set name of {_di} to "&f&lDIE: %{_d2}%"
+				set slot 14 of event-inventory to {_di}
+				play sound "entity.item.pickup" with volume 0.6 to player
+			wait 8 ticks
+			set {_di} to {_d1f} of bone
+			set name of {_di} to "&f&lDIE: %{_d1f}%"
+			set slot 12 of event-inventory to {_di}
+			set {_di} to {_d2f} of bone
+			set name of {_di} to "&f&lDIE: %{_d2f}%"
+			set slot 14 of event-inventory to {_di}
+			set {_di} to {_sum} of clock
+			set name of {_di} to "&e&lTOTAL: %{_sum}%"
+			set slot 13 of event-inventory to {_di}
+			if {_wroll} is 1:
+				set {_m} to casRollMult()
+			else:
+				set {_m} to 0
+			if {_m} >= 1:
+				loop {_m} times:
+					npGive(player, {_stake})
+			casResult(player, {_m}, {_stake}, "&6Sevens")
+			delete {casStake::%{_u}%}
+			delete {casBusy::%{_u}%}
+			wait 20 ticks
+			if player is online:
+				set {casKeep::%{_u}%} to true
+				casResultScreen(player, {_m}, {_stake}, "sevens")
+	else if {_inv} contains "CASINO SHELL GAME":
+		cancel event
+		if clicked inventory is player's inventory:
+			stop
+		if {casGame::%{_u}%} is not "shell":
+			stop
+		set {_s} to index of event-slot
+		if {_s} is 26:
+			npGive(player, {casStake::%{_u}%})
+			delete {casStake::%{_u}%}
+			delete {casGame::%{_u}%}
+			delete {casN::%{_u}%}
+			delete {casN2::%{_u}%}
+			set {casKeep::%{_u}%} to true
+			send "&e[CASINO] Stake returned." to player
+			casHub(player)
+			stop
+		if {_s} is 10 or 12 or 14 or 16:
+			if {casBusy::%{_u}%} is set:
+				stop
+			set {casBusy::%{_u}%} to true
+			set {_stake} to {casStake::%{_u}%}
+			delete {casStake::%{_u}%}
+			set {_pick} to 1
+			if {_s} is 12:
+				set {_pick} to 2
+			if {_s} is 14:
+				set {_pick} to 3
+			if {_s} is 16:
+				set {_pick} to 4
+			set {_wroll} to random integer between 1 and 2
+			if {_wroll} is 1:
+				set {_win} to {_pick}
+				set {_m} to casRollMult()
+			else:
+				set {_m} to 0
+				set {_win} to random integer between 1 and 4
+				while {_win} is {_pick}:
+					set {_win} to random integer between 1 and 4
+			set {_iron} to random integer between 1 and 4
+			while {_iron} is {_win} or {_pick}:
+				set {_iron} to random integer between 1 and 4
+			set slot 4 of event-inventory to orange stained glass pane named "&6&lOPENING..."
+			loop 5 times:
+				wait 4 ticks
+				play sound "block.chest.open" with volume 0.6 to player
+			loop 4 times:
+				if loop-value is not {_win}:
+					if loop-value is not {_iron}:
+						set {_bs} to 8 + (loop-value * 2)
+						set slot {_bs} of event-inventory to barrier named "&c&lEMPTY"
+			set {_ws} to 8 + ({_win} * 2)
+			set slot {_ws} of event-inventory to emerald named "&a&lTHE EMERALD"
+			set {_is} to 8 + ({_iron} * 2)
+			set slot {_is} of event-inventory to iron ingot named "&f&lJUST IRON"
+			if {_m} is 0:
+				play sound "block.glass.break" with volume 1 to player
+			wait 8 ticks
+			if {_m} >= 1:
+				loop {_m} times:
+					npGive(player, {_stake})
+			casResult(player, {_m}, {_stake}, "&2the Shell Game")
+			delete {casStake::%{_u}%}
+			delete {casBusy::%{_u}%}
+			wait 20 ticks
+			if player is online:
+				set {casKeep::%{_u}%} to true
+				casResultScreen(player, {_m}, {_stake}, "shell")
+	else if {_inv} contains "CASINO":
+		cancel event

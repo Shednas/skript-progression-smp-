@@ -43,7 +43,7 @@ function gpTier(t: text) :: integer:
 
 function gpIsGear(t: text) :: boolean:
 	# leading space on " axe" stops "waxed copper" from matching
-	if {_t} contains "sword" or "pickaxe" or " axe" or "shovel" or "hoe" or "helmet" or "chestplate" or "leggings" or "boots" or "trident" or "mace" or "elytra":
+	if {_t} contains "sword" or "spear" or "pickaxe" or " axe" or "shovel" or "hoe" or "helmet" or "chestplate" or "leggings" or "boots" or "trident" or "mace" or "elytra":
 		return true
 	return false
 
@@ -81,15 +81,22 @@ function gpStrip(p: player, i: item, what: text):
 	else:
 		send "&c[NAMI] Locked %{_what}% moved to your inventory." to {_p}
 
+# Shared reward delivery. If the player has no free slot, the item is parked
+# in their /reward stash instead of being dropped or lost.
+function npGive(p: object, items: objects):
+	if {_p} can hold {_items::*}:
+		give {_items::*} to {_p}
+	else:
+		loop {_items::*}:
+			add loop-value to {rewardbox::%{_p}'s uuid%::*}
+		send "&e[NAMI] Your inventory was full. Collect it with &6/reward&e." to {_p}
+		play sound "block.note_block.bass" with volume 1 to {_p}
+
+
 on craft:
 	if event-item is not set:
 		stop
 	set {_type} to "%type of event-item%"
-	# The Mace is never craftable; only one exists on the server.
-	if {_type} contains "mace":
-		cancel event
-		send "&c[NAMI] The Mace cannot be crafted. Only ONE exists on this server..." to player
-		stop
 	if gpBypass(player) is true:
 		stop
 	if gpIsGear({_type}) is true:
@@ -180,7 +187,7 @@ on damage:
 			stop
 		if attacker's tool is set:
 			set {_type} to "%type of attacker's tool%"
-			if {_type} contains "sword" or " axe" or "trident" or "mace":
+			if {_type} contains "sword" or "spear" or " axe" or "trident" or "mace":
 				set {_tier} to gpTier({_type})
 				if {_tier} > gpDay():
 					cancel event

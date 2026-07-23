@@ -1,9 +1,10 @@
 #
 # NAMI Finale SMP - Quests & World Rewards
 #
-# A rotating pool of 27 named quests (9 active per player at a time,
-# gated by day) with anti-exploit tracking, plus a periodic buried
-# "world reward" that scales its loot to the current day.
+# 27 quest lines, all active at once, each with three escalating tiers
+# (easy, medium, legendary) and anti-exploit tracking. Legendary tiers
+# pay out a day-tier enchanted weapon with a random good or bad roll.
+# Plus a periodic buried "world reward" scaled to the current day.
 #
 # Depends on: progression.sk (gpDay)
 # Requires:   SkBee (chest GUI)
@@ -11,315 +12,958 @@
 
 on load:
 	clear {questpool::*}
-	# EASY (minday 1)
-	set {questpool::1::name} to "Lumber Larry"
+	set {questpool::1::name} to "Lumber Line I"
 	set {questpool::1::desc} to "Chop logs"
 	set {questpool::1::type} to "chop"
 	set {questpool::1::target} to "log"
 	set {questpool::1::amount} to 48
 	set {questpool::1::minday} to 1
 	set {questpool::1::tier} to "easy"
-	set {questpool::1::reward::1} to 32 of torch
+	set {questpool::1::reward::1} to 32 of oak planks
 	set {questpool::1::icon} to oak log
 
-	set {questpool::2::name} to "Bread Winner"
+	set {questpool::28::name} to "Lumber Line II"
+	set {questpool::28::desc} to "Chop logs"
+	set {questpool::28::type} to "chop"
+	set {questpool::28::target} to "log"
+	set {questpool::28::amount} to 128
+	set {questpool::28::minday} to 1
+	set {questpool::28::tier} to "medium"
+	set {questpool::28::reward::1} to 16 of glass
+	set {questpool::28::reward::2} to 32 of coal
+	set {questpool::28::icon} to oak log
+
+	set {questpool::55::name} to "Lumber Line III"
+	set {questpool::55::desc} to "Chop logs"
+	set {questpool::55::type} to "chop"
+	set {questpool::55::target} to "log"
+	set {questpool::55::amount} to 256
+	set {questpool::55::minday} to 1
+	set {questpool::55::tier} to "legendary"
+	set {questpool::55::reward::1} to 64 of oak log
+	set {questpool::55::reward::2} to 32 of glass
+	set {questpool::55::icon} to oak log
+	set {questpool::55::weapon} to "axe"
+
+	set {questpool::2::name} to "Baker's Dozen I"
 	set {questpool::2::desc} to "Craft bread"
 	set {questpool::2::type} to "craft"
 	set {questpool::2::target} to "bread"
 	set {questpool::2::amount} to 16
 	set {questpool::2::minday} to 1
 	set {questpool::2::tier} to "easy"
-	set {questpool::2::reward::1} to 8 golden carrots
+	set {questpool::2::reward::1} to 16 of bread
 	set {questpool::2::icon} to bread
 
-	set {questpool::3::name} to "Wheat Grinder"
+	set {questpool::29::name} to "Baker's Dozen II"
+	set {questpool::29::desc} to "Craft bread"
+	set {questpool::29::type} to "craft"
+	set {questpool::29::target} to "bread"
+	set {questpool::29::amount} to 48
+	set {questpool::29::minday} to 1
+	set {questpool::29::tier} to "medium"
+	set {questpool::29::reward::1} to 32 of bread
+	set {questpool::29::reward::2} to 8 of golden carrot
+	set {questpool::29::icon} to bread
+
+	set {questpool::56::name} to "Baker's Dozen III"
+	set {questpool::56::desc} to "Craft bread"
+	set {questpool::56::type} to "craft"
+	set {questpool::56::target} to "bread"
+	set {questpool::56::amount} to 96
+	set {questpool::56::minday} to 1
+	set {questpool::56::tier} to "legendary"
+	set {questpool::56::reward::1} to 64 of bread
+	set {questpool::56::reward::2} to 16 of golden apple
+	set {questpool::56::icon} to bread
+
+	set {questpool::3::name} to "Field Hand I"
 	set {questpool::3::desc} to "Harvest wheat"
 	set {questpool::3::type} to "harvest"
 	set {questpool::3::target} to "wheat"
-	set {questpool::3::amount} to 64
+	set {questpool::3::amount} to 32
 	set {questpool::3::minday} to 1
 	set {questpool::3::tier} to "easy"
-	set {questpool::3::reward::1} to 16 bread
+	set {questpool::3::reward::1} to 32 of bread
 	set {questpool::3::icon} to wheat
 
-	set {questpool::4::name} to "Zombie Bonker"
+	set {questpool::30::name} to "Field Hand II"
+	set {questpool::30::desc} to "Harvest wheat"
+	set {questpool::30::type} to "harvest"
+	set {questpool::30::target} to "wheat"
+	set {questpool::30::amount} to 96
+	set {questpool::30::minday} to 1
+	set {questpool::30::tier} to "medium"
+	set {questpool::30::reward::1} to 32 of hay block
+	set {questpool::30::icon} to wheat
+
+	set {questpool::57::name} to "Field Hand III"
+	set {questpool::57::desc} to "Harvest wheat"
+	set {questpool::57::type} to "harvest"
+	set {questpool::57::target} to "wheat"
+	set {questpool::57::amount} to 256
+	set {questpool::57::minday} to 1
+	set {questpool::57::tier} to "legendary"
+	set {questpool::57::reward::1} to 64 of bread
+	set {questpool::57::reward::2} to 64 of hay block
+	set {questpool::57::icon} to wheat
+
+	set {questpool::4::name} to "Undead Ender I"
 	set {questpool::4::desc} to "Kill zombies"
 	set {questpool::4::type} to "kill"
 	set {questpool::4::target} to "zombie"
-	set {questpool::4::amount} to 15
+	set {questpool::4::amount} to 10
 	set {questpool::4::minday} to 1
 	set {questpool::4::tier} to "easy"
-	set {questpool::4::reward::1} to 3 golden apples
+	set {questpool::4::reward::1} to 8 of iron ingot
 	set {questpool::4::icon} to rotten flesh
 
-	set {questpool::5::name} to "Bone Collector"
+	set {questpool::31::name} to "Undead Ender II"
+	set {questpool::31::desc} to "Kill zombies"
+	set {questpool::31::type} to "kill"
+	set {questpool::31::target} to "zombie"
+	set {questpool::31::amount} to 30
+	set {questpool::31::minday} to 1
+	set {questpool::31::tier} to "medium"
+	set {questpool::31::reward::1} to 16 of iron ingot
+	set {questpool::31::reward::2} to 32 of arrow
+	set {questpool::31::icon} to rotten flesh
+
+	set {questpool::58::name} to "Undead Ender III"
+	set {questpool::58::desc} to "Kill zombies"
+	set {questpool::58::type} to "kill"
+	set {questpool::58::target} to "zombie"
+	set {questpool::58::amount} to 80
+	set {questpool::58::minday} to 1
+	set {questpool::58::tier} to "legendary"
+	set {questpool::58::reward::1} to 16 of golden apple
+	set {questpool::58::icon} to rotten flesh
+	set {questpool::58::weapon} to "sword"
+
+	set {questpool::5::name} to "Bone Collector I"
 	set {questpool::5::desc} to "Kill skeletons"
 	set {questpool::5::type} to "kill"
 	set {questpool::5::target} to "skeleton"
-	set {questpool::5::amount} to 15
+	set {questpool::5::amount} to 10
 	set {questpool::5::minday} to 1
 	set {questpool::5::tier} to "easy"
-	set {questpool::5::reward::1} to 32 arrows
+	set {questpool::5::reward::1} to 64 of arrow
 	set {questpool::5::icon} to bone
 
-	set {questpool::6::name} to "Sheep Barber"
-	set {questpool::6::desc} to "Shear sheep"
-	set {questpool::6::type} to "shear"
-	set {questpool::6::target} to "sheep"
-	set {questpool::6::amount} to 10
-	set {questpool::6::minday} to 1
+	set {questpool::32::name} to "Bone Collector II"
+	set {questpool::32::desc} to "Kill skeletons"
+	set {questpool::32::type} to "kill"
+	set {questpool::32::target} to "skeleton"
+	set {questpool::32::amount} to 30
+	set {questpool::32::minday} to 1
+	set {questpool::32::tier} to "medium"
+	set {questpool::32::reward::1} to 128 of arrow
+	set {questpool::32::reward::2} to 16 of bone block
+	set {questpool::32::icon} to bone
+
+	set {questpool::59::name} to "Bone Collector III"
+	set {questpool::59::desc} to "Kill skeletons"
+	set {questpool::59::type} to "kill"
+	set {questpool::59::target} to "skeleton"
+	set {questpool::59::amount} to 80
+	set {questpool::59::minday} to 1
+	set {questpool::59::tier} to "legendary"
+	set {questpool::59::reward::1} to 64 of arrow
+	set {questpool::59::reward::2} to 8 of golden apple
+	set {questpool::59::icon} to bone
+	set {questpool::59::weapon} to "bow"
+
+	set {questpool::6::name} to "Quarry Rat I"
+	set {questpool::6::desc} to "Mine stone"
+	set {questpool::6::type} to "mine"
+	set {questpool::6::target} to "stone"
+	set {questpool::6::amount} to 128
+	set {questpool::6::minday} to 2
 	set {questpool::6::tier} to "easy"
-	set {questpool::6::reward::1} to 16 string
-	set {questpool::6::icon} to shears
+	set {questpool::6::reward::1} to 64 of stone
+	set {questpool::6::icon} to stone
 
-	set {questpool::7::name} to "Gone Fishing"
-	set {questpool::7::desc} to "Catch fish"
-	set {questpool::7::type} to "fish"
-	set {questpool::7::target} to "any"
-	set {questpool::7::amount} to 10
-	set {questpool::7::minday} to 1
+	set {questpool::33::name} to "Quarry Rat II"
+	set {questpool::33::desc} to "Mine stone"
+	set {questpool::33::type} to "mine"
+	set {questpool::33::target} to "stone"
+	set {questpool::33::amount} to 384
+	set {questpool::33::minday} to 2
+	set {questpool::33::tier} to "medium"
+	set {questpool::33::reward::1} to 64 of stone bricks
+	set {questpool::33::reward::2} to 64 of stone
+	set {questpool::33::icon} to stone
+
+	set {questpool::60::name} to "Quarry Rat III"
+	set {questpool::60::desc} to "Mine stone"
+	set {questpool::60::type} to "mine"
+	set {questpool::60::target} to "stone"
+	set {questpool::60::amount} to 512
+	set {questpool::60::minday} to 2
+	set {questpool::60::tier} to "legendary"
+	set {questpool::60::reward::1} to 128 of stone bricks
+	set {questpool::60::reward::2} to 64 of glass
+	set {questpool::60::reward::3} to 64 of coal
+	set {questpool::60::icon} to stone
+
+	set {questpool::7::name} to "Coal Baron I"
+	set {questpool::7::desc} to "Mine coal ore"
+	set {questpool::7::type} to "mine"
+	set {questpool::7::target} to "coal ore"
+	set {questpool::7::amount} to 32
+	set {questpool::7::minday} to 2
 	set {questpool::7::tier} to "easy"
-	set {questpool::7::reward::1} to 8 cooked salmon
-	set {questpool::7::icon} to fishing rod
+	set {questpool::7::reward::1} to 32 of coal
+	set {questpool::7::icon} to coal
 
-	set {questpool::8::name} to "Snack Attack"
-	set {questpool::8::desc} to "Eat cooked beef"
-	set {questpool::8::type} to "eat"
-	set {questpool::8::target} to "cooked beef"
-	set {questpool::8::amount} to 10
-	set {questpool::8::minday} to 1
+	set {questpool::34::name} to "Coal Baron II"
+	set {questpool::34::desc} to "Mine coal ore"
+	set {questpool::34::type} to "mine"
+	set {questpool::34::target} to "coal ore"
+	set {questpool::34::amount} to 96
+	set {questpool::34::minday} to 2
+	set {questpool::34::tier} to "medium"
+	set {questpool::34::reward::1} to 64 of coal
+	set {questpool::34::reward::2} to 32 of torch
+	set {questpool::34::icon} to coal
+
+	set {questpool::61::name} to "Coal Baron III"
+	set {questpool::61::desc} to "Mine coal ore"
+	set {questpool::61::type} to "mine"
+	set {questpool::61::target} to "coal ore"
+	set {questpool::61::amount} to 256
+	set {questpool::61::minday} to 2
+	set {questpool::61::tier} to "legendary"
+	set {questpool::61::reward::1} to 128 of coal
+	set {questpool::61::reward::2} to 32 of glowstone
+	set {questpool::61::icon} to coal
+
+	set {questpool::8::name} to "Copper King I"
+	set {questpool::8::desc} to "Mine copper ore"
+	set {questpool::8::type} to "mine"
+	set {questpool::8::target} to "copper ore"
+	set {questpool::8::amount} to 24
+	set {questpool::8::minday} to 3
 	set {questpool::8::tier} to "easy"
-	set {questpool::8::reward::1} to 2 golden apples
-	set {questpool::8::icon} to cooked beef
+	set {questpool::8::reward::1} to 16 of copper block
+	set {questpool::8::icon} to raw copper
 
-	set {questpool::9::name} to "Creeper Sweeper"
-	set {questpool::9::desc} to "Kill creepers"
-	set {questpool::9::type} to "kill"
-	set {questpool::9::target} to "creeper"
-	set {questpool::9::amount} to 10
-	set {questpool::9::minday} to 1
+	set {questpool::35::name} to "Copper King II"
+	set {questpool::35::desc} to "Mine copper ore"
+	set {questpool::35::type} to "mine"
+	set {questpool::35::target} to "copper ore"
+	set {questpool::35::amount} to 64
+	set {questpool::35::minday} to 3
+	set {questpool::35::tier} to "medium"
+	set {questpool::35::reward::1} to 32 of copper block
+	set {questpool::35::icon} to raw copper
+
+	set {questpool::62::name} to "Copper King III"
+	set {questpool::62::desc} to "Mine copper ore"
+	set {questpool::62::type} to "mine"
+	set {questpool::62::target} to "copper ore"
+	set {questpool::62::amount} to 160
+	set {questpool::62::minday} to 3
+	set {questpool::62::tier} to "legendary"
+	set {questpool::62::reward::1} to 64 of copper block
+	set {questpool::62::reward::2} to 16 of glass
+	set {questpool::62::icon} to raw copper
+
+	set {questpool::9::name} to "Iron Will I"
+	set {questpool::9::desc} to "Mine iron ore"
+	set {questpool::9::type} to "mine"
+	set {questpool::9::target} to "iron ore"
+	set {questpool::9::amount} to 24
+	set {questpool::9::minday} to 4
 	set {questpool::9::tier} to "easy"
-	set {questpool::9::reward::1} to 16 gunpowder
-	set {questpool::9::icon} to gunpowder
+	set {questpool::9::reward::1} to 16 of iron ingot
+	set {questpool::9::icon} to raw iron
 
-	# MEDIUM
-	set {questpool::10::name} to "Coal Rush"
-	set {questpool::10::desc} to "Mine coal ore"
+	set {questpool::36::name} to "Iron Will II"
+	set {questpool::36::desc} to "Mine iron ore"
+	set {questpool::36::type} to "mine"
+	set {questpool::36::target} to "iron ore"
+	set {questpool::36::amount} to 64
+	set {questpool::36::minday} to 4
+	set {questpool::36::tier} to "medium"
+	set {questpool::36::reward::1} to 6 of iron block
+	set {questpool::36::icon} to raw iron
+
+	set {questpool::63::name} to "Iron Will III"
+	set {questpool::63::desc} to "Mine iron ore"
+	set {questpool::63::type} to "mine"
+	set {questpool::63::target} to "iron ore"
+	set {questpool::63::amount} to 160
+	set {questpool::63::minday} to 4
+	set {questpool::63::tier} to "legendary"
+	set {questpool::63::reward::1} to 10 of iron block
+	set {questpool::63::icon} to raw iron
+	set {questpool::63::weapon} to "pickaxe"
+
+	set {questpool::10::name} to "Gold Digger I"
+	set {questpool::10::desc} to "Mine gold ore"
 	set {questpool::10::type} to "mine"
-	set {questpool::10::target} to "coal ore"
-	set {questpool::10::amount} to 48
-	set {questpool::10::minday} to 2
-	set {questpool::10::tier} to "medium"
-	set {questpool::10::reward::1} to 16 experience bottles
-	set {questpool::10::icon} to coal
+	set {questpool::10::target} to "gold ore"
+	set {questpool::10::amount} to 12
+	set {questpool::10::minday} to 4
+	set {questpool::10::tier} to "easy"
+	set {questpool::10::reward::1} to 12 of gold ingot
+	set {questpool::10::icon} to raw gold
 
-	set {questpool::11::name} to "Deep Diver"
-	set {questpool::11::desc} to "Mine deepslate"
+	set {questpool::37::name} to "Gold Digger II"
+	set {questpool::37::desc} to "Mine gold ore"
+	set {questpool::37::type} to "mine"
+	set {questpool::37::target} to "gold ore"
+	set {questpool::37::amount} to 32
+	set {questpool::37::minday} to 4
+	set {questpool::37::tier} to "medium"
+	set {questpool::37::reward::1} to 6 of gold block
+	set {questpool::37::icon} to raw gold
+
+	set {questpool::64::name} to "Gold Digger III"
+	set {questpool::64::desc} to "Mine gold ore"
+	set {questpool::64::type} to "mine"
+	set {questpool::64::target} to "gold ore"
+	set {questpool::64::amount} to 96
+	set {questpool::64::minday} to 4
+	set {questpool::64::tier} to "legendary"
+	set {questpool::64::reward::1} to 10 of gold block
+	set {questpool::64::icon} to raw gold
+
+	set {questpool::11::name} to "Diamond Hands I"
+	set {questpool::11::desc} to "Mine diamond ore"
 	set {questpool::11::type} to "mine"
-	set {questpool::11::target} to "deepslate"
-	set {questpool::11::amount} to 128
-	set {questpool::11::minday} to 2
-	set {questpool::11::tier} to "medium"
-	set {questpool::11::reward::1} to 12 experience bottles
-	set {questpool::11::icon} to deepslate
+	set {questpool::11::target} to "diamond ore"
+	set {questpool::11::amount} to 8
+	set {questpool::11::minday} to 5
+	set {questpool::11::tier} to "easy"
+	set {questpool::11::reward::1} to 8 of diamond
+	set {questpool::11::icon} to diamond
 
-	set {questpool::12::name} to "Copper Tycoon"
-	set {questpool::12::desc} to "Mine copper ore"
+	set {questpool::38::name} to "Diamond Hands II"
+	set {questpool::38::desc} to "Mine diamond ore"
+	set {questpool::38::type} to "mine"
+	set {questpool::38::target} to "diamond ore"
+	set {questpool::38::amount} to 20
+	set {questpool::38::minday} to 5
+	set {questpool::38::tier} to "medium"
+	set {questpool::38::reward::1} to 16 of diamond
+	set {questpool::38::icon} to diamond
+
+	set {questpool::65::name} to "Diamond Hands III"
+	set {questpool::65::desc} to "Mine diamond ore"
+	set {questpool::65::type} to "mine"
+	set {questpool::65::target} to "diamond ore"
+	set {questpool::65::amount} to 48
+	set {questpool::65::minday} to 5
+	set {questpool::65::tier} to "legendary"
+	set {questpool::65::reward::1} to 24 of diamond
+	set {questpool::65::reward::2} to 16 of obsidian
+	set {questpool::65::icon} to diamond
+	set {questpool::65::weapon} to "pickaxe"
+
+	set {questpool::12::name} to "Quartz Cutter I"
+	set {questpool::12::desc} to "Mine nether quartz"
 	set {questpool::12::type} to "mine"
-	set {questpool::12::target} to "copper ore"
-	set {questpool::12::amount} to 40
+	set {questpool::12::target} to "nether quartz ore"
+	set {questpool::12::amount} to 32
 	set {questpool::12::minday} to 3
-	set {questpool::12::tier} to "medium"
-	set {questpool::12::reward::1} to 10 emeralds
-	set {questpool::12::icon} to raw copper
+	set {questpool::12::tier} to "easy"
+	set {questpool::12::reward::1} to 32 of quartz block
+	set {questpool::12::icon} to quartz
 
-	set {questpool::13::name} to "Iron Lung"
-	set {questpool::13::desc} to "Mine iron ore"
-	set {questpool::13::type} to "mine"
-	set {questpool::13::target} to "iron ore"
-	set {questpool::13::amount} to 32
-	set {questpool::13::minday} to 4
-	set {questpool::13::tier} to "medium"
-	set {questpool::13::reward::1} to 16 experience bottles
-	set {questpool::13::icon} to raw iron
+	set {questpool::39::name} to "Quartz Cutter II"
+	set {questpool::39::desc} to "Mine nether quartz"
+	set {questpool::39::type} to "mine"
+	set {questpool::39::target} to "nether quartz ore"
+	set {questpool::39::amount} to 96
+	set {questpool::39::minday} to 3
+	set {questpool::39::tier} to "medium"
+	set {questpool::39::reward::1} to 64 of quartz block
+	set {questpool::39::icon} to quartz
 
-	set {questpool::14::name} to "Cane Baron"
-	set {questpool::14::desc} to "Harvest sugar cane"
-	set {questpool::14::type} to "harvest"
-	set {questpool::14::target} to "sugar cane"
-	set {questpool::14::amount} to 96
+	set {questpool::66::name} to "Quartz Cutter III"
+	set {questpool::66::desc} to "Mine nether quartz"
+	set {questpool::66::type} to "mine"
+	set {questpool::66::target} to "nether quartz ore"
+	set {questpool::66::amount} to 256
+	set {questpool::66::minday} to 3
+	set {questpool::66::tier} to "legendary"
+	set {questpool::66::reward::1} to 128 of quartz block
+	set {questpool::66::icon} to quartz
+
+	set {questpool::13::name} to "Boom Squad I"
+	set {questpool::13::desc} to "Kill creepers"
+	set {questpool::13::type} to "kill"
+	set {questpool::13::target} to "creeper"
+	set {questpool::13::amount} to 6
+	set {questpool::13::minday} to 1
+	set {questpool::13::tier} to "easy"
+	set {questpool::13::reward::1} to 16 of gunpowder
+	set {questpool::13::icon} to gunpowder
+
+	set {questpool::40::name} to "Boom Squad II"
+	set {questpool::40::desc} to "Kill creepers"
+	set {questpool::40::type} to "kill"
+	set {questpool::40::target} to "creeper"
+	set {questpool::40::amount} to 18
+	set {questpool::40::minday} to 1
+	set {questpool::40::tier} to "medium"
+	set {questpool::40::reward::1} to 32 of gunpowder
+	set {questpool::40::reward::2} to 8 of tnt
+	set {questpool::40::icon} to gunpowder
+
+	set {questpool::67::name} to "Boom Squad III"
+	set {questpool::67::desc} to "Kill creepers"
+	set {questpool::67::type} to "kill"
+	set {questpool::67::target} to "creeper"
+	set {questpool::67::amount} to 48
+	set {questpool::67::minday} to 1
+	set {questpool::67::tier} to "legendary"
+	set {questpool::67::reward::1} to 64 of gunpowder
+	set {questpool::67::reward::2} to 16 of tnt
+	set {questpool::67::icon} to gunpowder
+	set {questpool::67::weapon} to "sword"
+
+	set {questpool::14::name} to "Exterminator I"
+	set {questpool::14::desc} to "Kill spiders"
+	set {questpool::14::type} to "kill"
+	set {questpool::14::target} to "spider"
+	set {questpool::14::amount} to 8
 	set {questpool::14::minday} to 1
-	set {questpool::14::tier} to "medium"
-	set {questpool::14::reward::1} to 12 emeralds
-	set {questpool::14::icon} to sugar cane
+	set {questpool::14::tier} to "easy"
+	set {questpool::14::reward::1} to 16 of string
+	set {questpool::14::icon} to string
 
-	set {questpool::15::name} to "Melon Merchant"
-	set {questpool::15::desc} to "Harvest melons"
-	set {questpool::15::type} to "harvest"
-	set {questpool::15::target} to "melon"
-	set {questpool::15::amount} to 32
-	set {questpool::15::minday} to 1
-	set {questpool::15::tier} to "medium"
-	set {questpool::15::reward::1} to 8 glistering melon slices
-	set {questpool::15::icon} to melon slice
+	set {questpool::41::name} to "Exterminator II"
+	set {questpool::41::desc} to "Kill spiders"
+	set {questpool::41::type} to "kill"
+	set {questpool::41::target} to "spider"
+	set {questpool::41::amount} to 24
+	set {questpool::41::minday} to 1
+	set {questpool::41::tier} to "medium"
+	set {questpool::41::reward::1} to 32 of string
+	set {questpool::41::reward::2} to 8 of cobweb
+	set {questpool::41::icon} to string
 
-	set {questpool::16::name} to "Potato Overlord"
-	set {questpool::16::desc} to "Harvest potatoes"
-	set {questpool::16::type} to "harvest"
-	set {questpool::16::target} to "potato"
-	set {questpool::16::amount} to 96
-	set {questpool::16::minday} to 1
-	set {questpool::16::tier} to "medium"
-	set {questpool::16::reward::1} to 32 of baked potato
-	set {questpool::16::icon} to potato
+	set {questpool::68::name} to "Exterminator III"
+	set {questpool::68::desc} to "Kill spiders"
+	set {questpool::68::type} to "kill"
+	set {questpool::68::target} to "spider"
+	set {questpool::68::amount} to 64
+	set {questpool::68::minday} to 1
+	set {questpool::68::tier} to "legendary"
+	set {questpool::68::reward::1} to 64 of string
+	set {questpool::68::reward::2} to 16 of cobweb
+	set {questpool::68::icon} to string
 
-	set {questpool::17::name} to "The Wanderer"
-	set {questpool::17::desc} to "Enter the Nether"
-	set {questpool::17::type} to "visit"
-	set {questpool::17::target} to "nether"
-	set {questpool::17::amount} to 1
-	set {questpool::17::minday} to 3
-	set {questpool::17::tier} to "medium"
-	set {questpool::17::reward::1} to 12 experience bottles
-	set {questpool::17::icon} to obsidian
+	set {questpool::15::name} to "Void Stalker I"
+	set {questpool::15::desc} to "Kill endermen"
+	set {questpool::15::type} to "kill"
+	set {questpool::15::target} to "enderman"
+	set {questpool::15::amount} to 6
+	set {questpool::15::minday} to 5
+	set {questpool::15::tier} to "easy"
+	set {questpool::15::reward::1} to 16 of obsidian
+	set {questpool::15::reward::2} to 8 of experience bottle
+	set {questpool::15::icon} to obsidian
 
-	set {questpool::18::name} to "Spider Squisher"
-	set {questpool::18::desc} to "Kill spiders"
-	set {questpool::18::type} to "kill"
-	set {questpool::18::target} to "spider"
-	set {questpool::18::amount} to 20
+	set {questpool::42::name} to "Void Stalker II"
+	set {questpool::42::desc} to "Kill endermen"
+	set {questpool::42::type} to "kill"
+	set {questpool::42::target} to "enderman"
+	set {questpool::42::amount} to 16
+	set {questpool::42::minday} to 5
+	set {questpool::42::tier} to "medium"
+	set {questpool::42::reward::1} to 32 of obsidian
+	set {questpool::42::reward::2} to 16 of experience bottle
+	set {questpool::42::reward::3} to 4 of diamond
+	set {questpool::42::icon} to obsidian
+
+	set {questpool::69::name} to "Void Stalker III"
+	set {questpool::69::desc} to "Kill endermen"
+	set {questpool::69::type} to "kill"
+	set {questpool::69::target} to "enderman"
+	set {questpool::69::amount} to 40
+	set {questpool::69::minday} to 5
+	set {questpool::69::tier} to "legendary"
+	set {questpool::69::reward::1} to 32 of obsidian
+	set {questpool::69::reward::2} to 32 of experience bottle
+	set {questpool::69::reward::3} to 8 of diamond
+	set {questpool::69::icon} to obsidian
+	set {questpool::69::weapon} to "bow"
+
+	set {questpool::16::name} to "Fire Fighter I"
+	set {questpool::16::desc} to "Kill blazes"
+	set {questpool::16::type} to "kill"
+	set {questpool::16::target} to "blaze"
+	set {questpool::16::amount} to 6
+	set {questpool::16::minday} to 5
+	set {questpool::16::tier} to "easy"
+	set {questpool::16::reward::1} to 8 of blaze rod
+	set {questpool::16::icon} to blaze rod
+
+	set {questpool::43::name} to "Fire Fighter II"
+	set {questpool::43::desc} to "Kill blazes"
+	set {questpool::43::type} to "kill"
+	set {questpool::43::target} to "blaze"
+	set {questpool::43::amount} to 16
+	set {questpool::43::minday} to 5
+	set {questpool::43::tier} to "medium"
+	set {questpool::43::reward::1} to 16 of blaze rod
+	set {questpool::43::icon} to blaze rod
+
+	set {questpool::70::name} to "Fire Fighter III"
+	set {questpool::70::desc} to "Kill blazes"
+	set {questpool::70::type} to "kill"
+	set {questpool::70::target} to "blaze"
+	set {questpool::70::amount} to 40
+	set {questpool::70::minday} to 5
+	set {questpool::70::tier} to "legendary"
+	set {questpool::70::reward::1} to 32 of blaze rod
+	set {questpool::70::reward::2} to 16 of magma cream
+	set {questpool::70::icon} to blaze rod
+	set {questpool::70::weapon} to "sword"
+
+	set {questpool::17::name} to "Monster Mash I"
+	set {questpool::17::desc} to "Kill any monsters"
+	set {questpool::17::type} to "killany"
+	set {questpool::17::target} to "any"
+	set {questpool::17::amount} to 30
+	set {questpool::17::minday} to 1
+	set {questpool::17::tier} to "easy"
+	set {questpool::17::reward::1} to 16 of experience bottle
+	set {questpool::17::icon} to iron sword
+
+	set {questpool::44::name} to "Monster Mash II"
+	set {questpool::44::desc} to "Kill any monsters"
+	set {questpool::44::type} to "killany"
+	set {questpool::44::target} to "any"
+	set {questpool::44::amount} to 90
+	set {questpool::44::minday} to 1
+	set {questpool::44::tier} to "medium"
+	set {questpool::44::reward::1} to 32 of experience bottle
+	set {questpool::44::icon} to iron sword
+
+	set {questpool::71::name} to "Monster Mash III"
+	set {questpool::71::desc} to "Kill any monsters"
+	set {questpool::71::type} to "killany"
+	set {questpool::71::target} to "any"
+	set {questpool::71::amount} to 240
+	set {questpool::71::minday} to 1
+	set {questpool::71::tier} to "legendary"
+	set {questpool::71::reward::1} to 64 of experience bottle
+	set {questpool::71::reward::2} to 8 of golden apple
+	set {questpool::71::icon} to iron sword
+	set {questpool::71::weapon} to "sword"
+
+	set {questpool::18::name} to "Golden Glutton I"
+	set {questpool::18::desc} to "Eat golden apples"
+	set {questpool::18::type} to "eat"
+	set {questpool::18::target} to "golden apple"
+	set {questpool::18::amount} to 2
 	set {questpool::18::minday} to 1
-	set {questpool::18::tier} to "medium"
-	set {questpool::18::reward::1} to 4 golden apples
-	set {questpool::18::icon} to string
+	set {questpool::18::tier} to "easy"
+	set {questpool::18::reward::1} to 4 of golden apple
+	set {questpool::18::icon} to golden apple
 
-	# LEGENDARY (hard, OP tier-less rewards)
-	set {questpool::19::name} to "The Slayer"
-	set {questpool::19::desc} to "Kill any hostile mobs"
-	set {questpool::19::type} to "killany"
-	set {questpool::19::target} to "any"
-	set {questpool::19::amount} to 1000
+	set {questpool::45::name} to "Golden Glutton II"
+	set {questpool::45::desc} to "Eat golden apples"
+	set {questpool::45::type} to "eat"
+	set {questpool::45::target} to "golden apple"
+	set {questpool::45::amount} to 6
+	set {questpool::45::minday} to 1
+	set {questpool::45::tier} to "medium"
+	set {questpool::45::reward::1} to 8 of golden apple
+	set {questpool::45::icon} to golden apple
+
+	set {questpool::72::name} to "Golden Glutton III"
+	set {questpool::72::desc} to "Eat golden apples"
+	set {questpool::72::type} to "eat"
+	set {questpool::72::target} to "golden apple"
+	set {questpool::72::amount} to 16
+	set {questpool::72::minday} to 1
+	set {questpool::72::tier} to "legendary"
+	set {questpool::72::reward::1} to 3 of enchanted golden apple
+	set {questpool::72::icon} to golden apple
+
+	set {questpool::19::name} to "Wool Merchant I"
+	set {questpool::19::desc} to "Shear sheep"
+	set {questpool::19::type} to "shear"
+	set {questpool::19::target} to "sheep"
+	set {questpool::19::amount} to 8
 	set {questpool::19::minday} to 1
-	set {questpool::19::tier} to "legendary"
-	set {questpool::19::reward::1} to 5 enchanted golden apples
-	set {questpool::19::xp} to 30
-	set {questpool::19::icon} to netherite sword
+	set {questpool::19::tier} to "easy"
+	set {questpool::19::reward::1} to 16 of white wool
+	set {questpool::19::icon} to shears
 
-	set {questpool::20::name} to "The Runner"
-	set {questpool::20::desc} to "Travel blocks on foot"
-	set {questpool::20::type} to "travel"
+	set {questpool::46::name} to "Wool Merchant II"
+	set {questpool::46::desc} to "Shear sheep"
+	set {questpool::46::type} to "shear"
+	set {questpool::46::target} to "sheep"
+	set {questpool::46::amount} to 24
+	set {questpool::46::minday} to 1
+	set {questpool::46::tier} to "medium"
+	set {questpool::46::reward::1} to 32 of white wool
+	set {questpool::46::reward::2} to 16 of string
+	set {questpool::46::icon} to shears
+
+	set {questpool::73::name} to "Wool Merchant III"
+	set {questpool::73::desc} to "Shear sheep"
+	set {questpool::73::type} to "shear"
+	set {questpool::73::target} to "sheep"
+	set {questpool::73::amount} to 64
+	set {questpool::73::minday} to 1
+	set {questpool::73::tier} to "legendary"
+	set {questpool::73::reward::1} to 64 of white wool
+	set {questpool::73::reward::2} to 32 of glass
+	set {questpool::73::icon} to shears
+
+	set {questpool::20::name} to "Gone Fishing I"
+	set {questpool::20::desc} to "Catch fish"
+	set {questpool::20::type} to "fish"
 	set {questpool::20::target} to "any"
-	set {questpool::20::amount} to 10000
+	set {questpool::20::amount} to 5
 	set {questpool::20::minday} to 1
-	set {questpool::20::tier} to "legendary"
-	set {questpool::20::reward::1} to 1 totem of undying
-	set {questpool::20::reward::2} to 8 golden apples
-	set {questpool::20::icon} to feather
+	set {questpool::20::tier} to "easy"
+	set {questpool::20::reward::1} to 8 of cooked salmon
+	set {questpool::20::icon} to fishing rod
 
-	set {questpool::21::name} to "Wither Buster"
-	set {questpool::21::desc} to "Kill the Wither"
-	set {questpool::21::type} to "kill"
-	set {questpool::21::target} to "wither"
-	set {questpool::21::amount} to 1
-	set {questpool::21::minday} to 4
-	set {questpool::21::tier} to "legendary"
-	set {questpool::21::reward::1} to 10 enchanted golden apples
-	set {questpool::21::reward::2} to 1 netherite upgrade smithing template
-	set {questpool::21::icon} to nether star
+	set {questpool::47::name} to "Gone Fishing II"
+	set {questpool::47::desc} to "Catch fish"
+	set {questpool::47::type} to "fish"
+	set {questpool::47::target} to "any"
+	set {questpool::47::amount} to 15
+	set {questpool::47::minday} to 1
+	set {questpool::47::tier} to "medium"
+	set {questpool::47::reward::1} to 16 of cooked salmon
+	set {questpool::47::reward::2} to 8 of experience bottle
+	set {questpool::47::icon} to fishing rod
 
-	set {questpool::22::name} to "Wheat God"
-	set {questpool::22::desc} to "Harvest wheat"
-	set {questpool::22::type} to "harvest"
-	set {questpool::22::target} to "wheat"
-	set {questpool::22::amount} to 1000
+	set {questpool::74::name} to "Gone Fishing III"
+	set {questpool::74::desc} to "Catch fish"
+	set {questpool::74::type} to "fish"
+	set {questpool::74::target} to "any"
+	set {questpool::74::amount} to 40
+	set {questpool::74::minday} to 1
+	set {questpool::74::tier} to "legendary"
+	set {questpool::74::reward::1} to 32 of cooked salmon
+	set {questpool::74::reward::2} to 32 of experience bottle
+	set {questpool::74::icon} to fishing rod
+
+	set {questpool::21::name} to "Wayfarer I"
+	set {questpool::21::desc} to "Travel blocks"
+	set {questpool::21::type} to "travel"
+	set {questpool::21::target} to "any"
+	set {questpool::21::amount} to 2000
+	set {questpool::21::minday} to 1
+	set {questpool::21::tier} to "easy"
+	set {questpool::21::reward::1} to 16 of cooked beef
+	set {questpool::21::icon} to leather boots
+
+	set {questpool::48::name} to "Wayfarer II"
+	set {questpool::48::desc} to "Travel blocks"
+	set {questpool::48::type} to "travel"
+	set {questpool::48::target} to "any"
+	set {questpool::48::amount} to 8000
+	set {questpool::48::minday} to 1
+	set {questpool::48::tier} to "medium"
+	set {questpool::48::reward::1} to 32 of cooked beef
+	set {questpool::48::reward::2} to 16 of leather
+	set {questpool::48::icon} to leather boots
+
+	set {questpool::75::name} to "Wayfarer III"
+	set {questpool::75::desc} to "Travel blocks"
+	set {questpool::75::type} to "travel"
+	set {questpool::75::target} to "any"
+	set {questpool::75::amount} to 10000
+	set {questpool::75::minday} to 1
+	set {questpool::75::tier} to "legendary"
+	set {questpool::75::reward::1} to 64 of cooked beef
+	set {questpool::75::reward::2} to 32 of experience bottle
+	set {questpool::75::icon} to leather boots
+
+	set {questpool::22::name} to "Hell Tourist I"
+	set {questpool::22::desc} to "Time in the Nether"
+	set {questpool::22::type} to "visit"
+	set {questpool::22::target} to "nether"
+	set {questpool::22::amount} to 30
 	set {questpool::22::minday} to 1
-	set {questpool::22::tier} to "legendary"
-	set {questpool::22::reward::1} to 2 of totem of undying
-	set {questpool::22::icon} to hay block
+	set {questpool::22::tier} to "easy"
+	set {questpool::22::reward::1} to 32 of nether bricks
+	set {questpool::22::icon} to netherrack
 
-	set {questpool::23::name} to "The Excavator"
-	set {questpool::23::desc} to "Mine stone"
-	set {questpool::23::type} to "mine"
-	set {questpool::23::target} to "stone"
-	set {questpool::23::amount} to 1500
-	set {questpool::23::minday} to 2
-	set {questpool::23::tier} to "legendary"
-	set {questpool::23::reward::1} to 24 experience bottles
-	set {questpool::23::xp} to 30
-	set {questpool::23::icon} to iron pickaxe
+	set {questpool::49::name} to "Hell Tourist II"
+	set {questpool::49::desc} to "Time in the Nether"
+	set {questpool::49::type} to "visit"
+	set {questpool::49::target} to "nether"
+	set {questpool::49::amount} to 120
+	set {questpool::49::minday} to 1
+	set {questpool::49::tier} to "medium"
+	set {questpool::49::reward::1} to 64 of nether bricks
+	set {questpool::49::reward::2} to 16 of glowstone
+	set {questpool::49::icon} to netherrack
 
-	set {questpool::24::name} to "Master Angler"
-	set {questpool::24::desc} to "Catch fish"
-	set {questpool::24::type} to "fish"
+	set {questpool::76::name} to "Hell Tourist III"
+	set {questpool::76::desc} to "Time in the Nether"
+	set {questpool::76::type} to "visit"
+	# 180 x 10-second ticks = 30 minutes of Nether time
+	set {questpool::76::target} to "nether"
+	set {questpool::76::amount} to 180
+	set {questpool::76::minday} to 1
+	set {questpool::76::tier} to "legendary"
+	set {questpool::76::reward::1} to 128 of nether bricks
+	set {questpool::76::reward::2} to 32 of glowstone
+	set {questpool::76::icon} to netherrack
+
+	set {questpool::23::name} to "Deal Maker I"
+	set {questpool::23::desc} to "Trade with villagers"
+	set {questpool::23::type} to "trade"
+	set {questpool::23::target} to "any"
+	set {questpool::23::amount} to 3
+	set {questpool::23::minday} to 1
+	set {questpool::23::tier} to "easy"
+	set {questpool::23::reward::1} to 8 of emerald
+	set {questpool::23::icon} to emerald
+
+	set {questpool::50::name} to "Deal Maker II"
+	set {questpool::50::desc} to "Trade with villagers"
+	set {questpool::50::type} to "trade"
+	set {questpool::50::target} to "any"
+	set {questpool::50::amount} to 10
+	set {questpool::50::minday} to 1
+	set {questpool::50::tier} to "medium"
+	set {questpool::50::reward::1} to 24 of emerald
+	set {questpool::50::icon} to emerald
+
+	set {questpool::77::name} to "Deal Maker III"
+	set {questpool::77::desc} to "Trade with villagers"
+	set {questpool::77::type} to "trade"
+	set {questpool::77::target} to "any"
+	set {questpool::77::amount} to 25
+	set {questpool::77::minday} to 1
+	set {questpool::77::tier} to "legendary"
+	set {questpool::77::reward::1} to 64 of emerald
+	set {questpool::77::reward::2} to 16 of experience bottle
+	set {questpool::77::icon} to emerald
+
+	set {questpool::24::name} to "Best Friend I"
+	set {questpool::24::desc} to "Tame pets"
+	set {questpool::24::type} to "tame"
 	set {questpool::24::target} to "any"
-	set {questpool::24::amount} to 100
+	set {questpool::24::amount} to 1
 	set {questpool::24::minday} to 1
-	set {questpool::24::tier} to "legendary"
-	set {questpool::24::reward::1} to 1 totem of undying
-	set {questpool::24::icon} to tropical fish
+	set {questpool::24::tier} to "easy"
+	set {questpool::24::reward::1} to 16 of bone
+	set {questpool::24::icon} to bone
 
-	set {questpool::25::name} to "Creeper Nightmare"
-	set {questpool::25::desc} to "Kill creepers"
-	set {questpool::25::type} to "kill"
-	set {questpool::25::target} to "creeper"
-	set {questpool::25::amount} to 100
+	set {questpool::51::name} to "Best Friend II"
+	set {questpool::51::desc} to "Tame pets"
+	set {questpool::51::type} to "tame"
+	set {questpool::51::target} to "any"
+	set {questpool::51::amount} to 3
+	set {questpool::51::minday} to 1
+	set {questpool::51::tier} to "medium"
+	set {questpool::51::reward::1} to 32 of bone
+	set {questpool::51::reward::2} to 16 of cooked salmon
+	set {questpool::51::icon} to bone
+
+	set {questpool::78::name} to "Best Friend III"
+	set {questpool::78::desc} to "Tame pets"
+	set {questpool::78::type} to "tame"
+	set {questpool::78::target} to "any"
+	set {questpool::78::amount} to 8
+	set {questpool::78::minday} to 1
+	set {questpool::78::tier} to "legendary"
+	set {questpool::78::reward::1} to 64 of bone
+	set {questpool::78::reward::2} to 8 of golden apple
+	set {questpool::78::icon} to bone
+
+	set {questpool::25::name} to "Rancher I"
+	set {questpool::25::desc} to "Feed cows wheat"
+	set {questpool::25::type} to "feed"
+	set {questpool::25::target} to "cow"
+	set {questpool::25::amount} to 16
 	set {questpool::25::minday} to 1
-	set {questpool::25::tier} to "legendary"
-	set {questpool::25::reward::1} to 3 enchanted golden apples
-	set {questpool::25::icon} to tnt
+	set {questpool::25::tier} to "easy"
+	set {questpool::25::reward::1} to 16 of leather
+	set {questpool::25::icon} to wheat
 
-	set {questpool::26::name} to "Bone Lord"
-	set {questpool::26::desc} to "Kill skeletons"
-	set {questpool::26::type} to "kill"
-	set {questpool::26::target} to "skeleton"
-	set {questpool::26::amount} to 150
+	set {questpool::52::name} to "Rancher II"
+	set {questpool::52::desc} to "Feed cows wheat"
+	set {questpool::52::type} to "feed"
+	set {questpool::52::target} to "cow"
+	set {questpool::52::amount} to 40
+	set {questpool::52::minday} to 1
+	set {questpool::52::tier} to "medium"
+	set {questpool::52::reward::1} to 32 of leather
+	set {questpool::52::reward::2} to 32 of cooked beef
+	set {questpool::52::icon} to wheat
+
+	set {questpool::79::name} to "Rancher III"
+	set {questpool::79::desc} to "Feed cows wheat"
+	set {questpool::79::type} to "feed"
+	set {questpool::79::target} to "cow"
+	set {questpool::79::amount} to 64
+	set {questpool::79::minday} to 1
+	set {questpool::79::tier} to "legendary"
+	set {questpool::79::reward::1} to 64 of leather
+	set {questpool::79::reward::2} to 64 of cooked beef
+	set {questpool::79::icon} to wheat
+
+	set {questpool::26::name} to "Cavalry I"
+	set {questpool::26::desc} to "Mount horses"
+	set {questpool::26::type} to "ride"
+	set {questpool::26::target} to "horse"
+	set {questpool::26::amount} to 1
 	set {questpool::26::minday} to 1
-	set {questpool::26::tier} to "legendary"
-	set {questpool::26::reward::1} to 2 enchanted golden apples
-	set {questpool::26::xp} to 20
-	set {questpool::26::icon} to skeleton skull
+	set {questpool::26::tier} to "easy"
+	set {questpool::26::reward::1} to 8 of hay block
+	set {questpool::26::icon} to saddle
 
-	set {questpool::27::name} to "Diamond Fever"
-	set {questpool::27::desc} to "Mine diamond ore"
-	set {questpool::27::type} to "mine"
-	set {questpool::27::target} to "diamond ore"
-	set {questpool::27::amount} to 48
-	set {questpool::27::minday} to 5
-	set {questpool::27::tier} to "legendary"
-	set {questpool::27::reward::1} to 3 enchanted golden apples
-	set {questpool::27::reward::2} to 16 experience bottles
-	set {questpool::27::icon} to diamond
+	set {questpool::53::name} to "Cavalry II"
+	set {questpool::53::desc} to "Mount horses"
+	set {questpool::53::type} to "ride"
+	set {questpool::53::target} to "horse"
+	set {questpool::53::amount} to 5
+	set {questpool::53::minday} to 1
+	set {questpool::53::tier} to "medium"
+	set {questpool::53::reward::1} to 16 of hay block
+	set {questpool::53::reward::2} to 8 of golden carrot
+	set {questpool::53::icon} to saddle
 
-# Quest engine
+	set {questpool::80::name} to "Cavalry III"
+	set {questpool::80::desc} to "Mount horses"
+	set {questpool::80::type} to "ride"
+	set {questpool::80::target} to "horse"
+	set {questpool::80::amount} to 15
+	set {questpool::80::minday} to 1
+	set {questpool::80::tier} to "legendary"
+	set {questpool::80::reward::1} to 1 of saddle
+	set {questpool::80::reward::2} to 32 of hay block
+	set {questpool::80::icon} to saddle
 
-function qPick(p: player) :: integer:
-	loop 60 times:
-		set {_r} to a random integer between 1 and 27
-		if {questdone::%{_p}'s uuid%::%{_r}%} is not set:
-			if {questpool::%{_r}%::minday} <= gpDay():
-				set {_dupe} to false
-				loop {activequests::%{_p}'s uuid%::*}:
-					if loop-value-2 is {_r}:
-						set {_dupe} to true
-				if {_dupe} is false:
-					return {_r}
+	set {questpool::27::name} to "Explorer's Path I"
+	set {questpool::27::desc} to "Find a nether fortress"
+	set {questpool::27::type} to "fortress"
+	set {questpool::27::target} to "any"
+	set {questpool::27::amount} to 1
+	set {questpool::27::minday} to 1
+	set {questpool::27::tier} to "easy"
+	set {questpool::27::reward::1} to 16 of nether bricks
+	set {questpool::27::icon} to copper ingot
+
+	set {questpool::54::name} to "Explorer's Path II"
+	set {questpool::54::desc} to "Find a trial chamber"
+	set {questpool::54::type} to "trial"
+	set {questpool::54::target} to "any"
+	set {questpool::54::amount} to 1
+	set {questpool::54::minday} to 1
+	set {questpool::54::tier} to "medium"
+	set {questpool::54::reward::1} to 16 of experience bottle
+	set {questpool::54::reward::2} to 16 of glass
+	set {questpool::54::icon} to copper ingot
+
+	set {questpool::81::name} to "Explorer's Path III"
+	set {questpool::81::desc} to "Mine ancient debris"
+	set {questpool::81::type} to "mine"
+	set {questpool::81::target} to "ancient debris"
+	set {questpool::81::amount} to 8
+	set {questpool::81::minday} to 7
+	set {questpool::81::tier} to "legendary"
+	set {questpool::81::reward::1} to 4 of netherite ingot
+	set {questpool::81::icon} to copper ingot
+	set {questpool::81::weapon} to "pickaxe"
+
+
+# --- Quest engine: 27 lines, each with 3 tiers (id, id+27, id+54). ---
+# All 27 lines are active at once; finishing a tier unlocks the next.
 
 function qInit(p: player):
-	delete {activequests::%{_p}'s uuid%::*}
-	loop 9 times:
-		set {_n} to qPick({_p})
-		if {_n} is set:
-			add {_n} to {activequests::%{_p}'s uuid%::*}
-			set {questprog::%{_p}'s uuid%::%{_n}%} to 0
+	set {_u} to "%{_p}'s uuid%"
+	delete {activequests::%{_u}%::*}
+	loop 27 times:
+		set {_b} to loop-value
+		if {questdone::%{_u}%::%{_b} + 54%} is set:
+			add ({_b} + 54) to {activequests::%{_u}%::*}
+		else if {questdone::%{_u}%::%{_b} + 27%} is set:
+			add ({_b} + 54) to {activequests::%{_u}%::*}
+		else if {questdone::%{_u}%::%{_b}%} is set:
+			add ({_b} + 27) to {activequests::%{_u}%::*}
+		else:
+			add {_b} to {activequests::%{_u}%::*}
+
+# Day-scaled legendary weapon: always enchanted, rolls good or bad.
+function bLegendItem(kind: text) :: item:
+	set {_d} to gpDay()
+	if {_kind} is "bow":
+		set {_i} to bow
+	else:
+		if {_d} is 1:
+			set {_m} to "wooden"
+		else if {_d} is 2:
+			set {_m} to "stone"
+		else if {_d} is 3:
+			set {_m} to "copper"
+		else if {_d} is 4:
+			set {_m} to "iron"
+		else if {_d} <= 6:
+			set {_m} to "diamond"
+		else:
+			set {_m} to "netherite"
+		set {_i} to "%{_m}% %{_kind}%" parsed as item type
+		if {_i} is not set:
+			set {_i} to iron sword
+	set {_r} to random integer between 1 and 100
+	set {_lvl} to random integer between 4 and 5
+	if {_kind} is "bow":
+		if {_r} >= 50:
+			if {_lvl} is 5:
+				enchant {_i} with power 5
+			else:
+				enchant {_i} with power 4
+			enchant {_i} with unbreaking 3
+			if (random integer between 1 and 100) <= 30:
+				enchant {_i} with flame 1
+		else:
+			enchant {_i} with power 1
+	else if {_kind} is "pickaxe":
+		if {_r} >= 50:
+			if {_lvl} is 5:
+				enchant {_i} with efficiency 5
+			else:
+				enchant {_i} with efficiency 4
+			if (random integer between 1 and 100) <= 50:
+				enchant {_i} with fortune 3
+			else:
+				enchant {_i} with fortune 2
+			enchant {_i} with unbreaking 3
+		else:
+			enchant {_i} with efficiency 1
+	else:
+		if {_r} >= 50:
+			if {_lvl} is 5:
+				enchant {_i} with sharpness 5
+			else:
+				enchant {_i} with sharpness 4
+			enchant {_i} with unbreaking 3
+			if (random integer between 1 and 100) <= 30:
+				enchant {_i} with fire aspect 2
+		else:
+			enchant {_i} with sharpness 1
+	return {_i}
 
 function qFinish(p: player, id: integer):
 	set {_u} to "%{_p}'s uuid%"
 	set {questdone::%{_u}%::%{_id}%} to true
 	delete {questprog::%{_u}%::%{_id}%}
-	give {questpool::%{_id}%::reward::*} to {_p}
+	npGive({_p}, {questpool::%{_id}%::reward::*})
 	if {questpool::%{_id}%::xp} is set:
 		add {questpool::%{_id}%::xp} to level of {_p}
 		send "&b[NAMI] +%{questpool::%{_id}%::xp}% XP levels!" to {_p}
+	if {questpool::%{_id}%::weapon} is set:
+		npGive({_p}, bLegendItem({questpool::%{_id}%::weapon}))
+		send "&5[NAMI] A legendary weapon is yours. Check the roll..." to {_p}
 	if {questpool::%{_id}%::tier} is "legendary":
 		play sound "entity.player.levelup" with volume 1.2 to {_p}
 		play sound "entity.ender_dragon.growl" with volume 0.4 to {_p}
@@ -327,19 +971,16 @@ function qFinish(p: player, id: integer):
 	else:
 		play sound "entity.player.levelup" with volume 1 to {_p}
 		broadcast "&a[NAMI] &e%{_p}% &7completed the quest &f%{questpool::%{_id}%::name}% &7and earned &b%{questpool::%{_id}%::reward::*}%&7."
-	set {_slot} to ""
-	loop {activequests::%{_u}%::*}:
-		if loop-value is {_id}:
-			set {_slot} to loop-index
-	if {_slot} is not "":
-		set {_new} to qPick({_p})
-		if {_new} is set:
-			set {activequests::%{_u}%::%{_slot}%} to {_new}
-			set {questprog::%{_u}%::%{_new}%} to 0
-			send "&d[NAMI] A new quest rotated in: &f%{questpool::%{_new}%::name}% &7(%{questpool::%{_new}%::desc}%)&d. Type /quest to see it." to {_p}
-		else:
-			delete {activequests::%{_u}%::%{_slot}%}
-			send "&d[NAMI] Quest done. Nothing new is available for today, check back after the next day starts." to {_p}
+	# unlock the next tier of this line
+	if {_id} <= 54:
+		set {_next} to {_id} + 27
+		loop {activequests::%{_u}%::*}:
+			if loop-value is {_id}:
+				set {activequests::%{_u}%::%loop-index%} to {_next}
+		set {questprog::%{_u}%::%{_next}%} to 0
+		send "&d[NAMI] Next tier unlocked: &f%{questpool::%{_next}%::name}%" to {_p}
+	else:
+		send "&6[NAMI] Quest line mastered: &f%{questpool::%{_id}%::name}%" to {_p}
 
 function progressQuest(p: player, t: text, target: text, a: integer):
 	set {_u} to "%{_p}'s uuid%"
@@ -348,17 +989,18 @@ function progressQuest(p: player, t: text, target: text, a: integer):
 	loop {activequests::%{_u}%::*}:
 		set {_id} to loop-value
 		if {questdone::%{_u}%::%{_id}%} is not set:
-			if {questpool::%{_id}%::type} is {_t}:
-				set {_qt} to {questpool::%{_id}%::target}
-				set {_match} to false
-				if {_qt} is "any":
-					set {_match} to true
-				else if {_target} contains {_qt}:
-					set {_match} to true
-				if {_match} is true:
-					add {_a} to {questprog::%{_u}%::%{_id}%}
-					if {questprog::%{_u}%::%{_id}%} >= {questpool::%{_id}%::amount}:
-						qFinish({_p}, {_id})
+			if {questpool::%{_id}%::minday} <= gpDay():
+				if {questpool::%{_id}%::type} is {_t}:
+					set {_qt} to {questpool::%{_id}%::target}
+					set {_match} to false
+					if {_qt} is "any":
+						set {_match} to true
+					else if {_target} contains {_qt}:
+						set {_match} to true
+					if {_match} is true:
+						add {_a} to {questprog::%{_u}%::%{_id}%}
+						if {questprog::%{_u}%::%{_id}%} >= {questpool::%{_id}%::amount}:
+							qFinish({_p}, {_id})
 
 # Quest hooks
 
@@ -419,12 +1061,46 @@ on pickup:
 on craft:
 	progressQuest(player, "craft", "%event-item%", 1)
 
-# Distance and nether tracking (teleport-proof: jumps over 150 blocks ignored)
+# Trading, taming, breeding (via feeding), riding
+on player trade:
+	progressQuest(player, "trade", "any", 1)
+
+on tame:
+	progressQuest(player, "tame", "any", 1)
+
+on right click on cow:
+	if player's tool is wheat:
+		if {qfeedcd::%player's uuid%} is set:
+			if difference between {qfeedcd::%player's uuid%} and now is less than 1 second:
+				stop
+		set {qfeedcd::%player's uuid%} to now
+		progressQuest(player, "feed", "cow", 1)
+
+on vehicle enter:
+	if event-entity is a player:
+		if vehicle is a horse:
+			if {qridecd::%event-entity's uuid%} is set:
+				if difference between {qridecd::%event-entity's uuid%} and now is less than 30 seconds:
+					stop
+			set {qridecd::%event-entity's uuid%} to now
+			progressQuest(event-entity, "ride", "horse", 1)
+
+# Distance, nether time, and structure discovery (teleport-proof travel)
 every 10 seconds:
 	loop all players:
 		set {_id} to "%loop-player's uuid%"
 		if "%loop-player's world%" contains "nether":
 			progressQuest(loop-player, "visit", "nether", 1)
+			if {activequests::%{_id}%::*} contains 27:
+				if block below loop-player is nether bricks:
+					progressQuest(loop-player, "fortress", "any", 1)
+		if {activequests::%{_id}%::*} contains 54:
+			# trial chambers only generate underground; skip surface players
+			if y-coordinate of loop-player < 60:
+				loop blocks in radius 4 around loop-player:
+					if "%type of loop-block%" contains "trial spawner":
+						progressQuest(loop-player, "trial", "any", 1)
+						stop loop
 		if {qloc::%{_id}%} is set:
 			if world of {qloc::%{_id}%} is loop-player's world:
 				set {_dist} to distance between {qloc::%{_id}%} and loop-player
@@ -432,46 +1108,117 @@ every 10 seconds:
 					progressQuest(loop-player, "travel", "any", round({_dist}))
 		set {qloc::%{_id}%} to location of loop-player
 
-# Version stamp: players from the old quest system get a clean fresh 9
+# Version stamp: migrate everyone onto the 27-line system
 on join:
-	if {questver::%player's uuid%} is not "v2":
+	if {questver::%player's uuid%} is not "v3":
 		qInit(player)
-		set {questver::%player's uuid%} to "v2"
-		send "&d[NAMI] Your quest list has been refreshed. You have 9 active quests, type /quest." to player
+		set {questver::%player's uuid%} to "v3"
+		send "&d[NAMI] Quests expanded! 27 quest lines, each with 3 tiers. Type /quest." to player
 
-# Quest GUI
+# Quest GUI (4 rows: 27 quest lines in the top three, controls in row four)
 
-command /quest:
+# Full board reset: every line back to tier I, fresh progress, new shuffle.
+# Once per player per day. Returns true if the reroll happened.
+function qReroll(p: player) :: boolean:
+	set {_u} to "%{_p}'s uuid%"
+	set {_d} to gpDay()
+	if {qreroll::%{_u}%} is "%{_d}%":
+		send "&c[NAMI] You already rerolled your quests today. The board resets again tomorrow." to {_p}
+		return false
+	set {qreroll::%{_u}%} to "%{_d}%"
+	delete {questdone::%{_u}%::*}
+	delete {questprog::%{_u}%::*}
+	qInit({_p})
+	delete {qorder::%{_u}%::*}
+	set {_bases::*} to integers between 1 and 27
+	set {qorder::%{_u}%::*} to shuffled {_bases::*}
+	set {qorderday::%{_u}%} to "%{_d}%"
+	play sound "entity.player.levelup" with volume 1 to {_p}
+	send "&d[NAMI] Quest board rerolled! All 27 lines are back to tier I with fresh progress and a new shuffle. One reroll per day." to {_p}
+	return true
+
+command /quest [<text>]:
 	trigger:
-		if {questver::%player's uuid%} is not "v2":
+		if {questver::%player's uuid%} is not "v3":
 			qInit(player)
-			set {questver::%player's uuid%} to "v2"
-		set {_gui} to chest inventory with 3 rows named "&5&lNAMI QUESTS"
-		loop integers from 0 to 8:
-			set slot loop-integer of {_gui} to gray stained glass pane named "&7"
-		loop integers from 18 to 26:
-			set slot loop-integer of {_gui} to gray stained glass pane named "&7"
-		set {_s} to 9
-		loop {activequests::%player's uuid%::*}:
-			if {_s} <= 17:
-				set {_id} to loop-value
-				set {_prog} to {questprog::%player's uuid%::%{_id}%} ? 0
-				set {_item} to {questpool::%{_id}%::icon} ? book
-				set name of {_item} to "&e&l%{questpool::%{_id}%::name}%"
-				if {questpool::%{_id}%::tier} is "legendary":
-					set {_tl} to "&5&lLEGENDARY"
-				else if {questpool::%{_id}%::tier} is "medium":
-					set {_tl} to "&6MEDIUM"
+			set {questver::%player's uuid%} to "v3"
+		set {_u} to "%player's uuid%"
+		set {_d} to gpDay()
+		if arg-1 is "reroll":
+			qReroll(player)
+		# shuffle each player's quest order once per day, so the board feels
+		# fresh but stays stable while they work through it
+		if {qorderday::%{_u}%} is not "%{_d}%":
+			delete {qorder::%{_u}%::*}
+			set {_bases::*} to integers between 1 and 27
+			set {qorder::%{_u}%::*} to shuffled {_bases::*}
+			set {qorderday::%{_u}%} to "%{_d}%"
+		set {_gui} to chest inventory with 4 rows named "&5&lNAMI QUESTS"
+		set {_slot} to 0
+		loop {qorder::%{_u}%::*}:
+			set {_b} to loop-value
+			if {questdone::%{_u}%::%{_b} + 54%} is set:
+				set {_item} to lime stained glass pane
+				set name of {_item} to "&a&lMASTERED &f%{questpool::%{_b} + 54%::name}%"
+				set lore of {_item} to "&7All three tiers complete."
+				set slot {_slot} of {_gui} to {_item}
+				add 1 to {_slot}
+			else:
+				if {questdone::%{_u}%::%{_b} + 27%} is set:
+					set {_id} to {_b} + 54
+				else if {questdone::%{_u}%::%{_b}%} is set:
+					set {_id} to {_b} + 27
 				else:
-					set {_tl} to "&aEASY"
-				set lore of {_item} to {_tl}, "&7%{questpool::%{_id}%::desc}%: &f%{_prog}%&7/&f%{questpool::%{_id}%::amount}%", "&7Reward: &b%{questpool::%{_id}%::reward::*}%" and "&8Finished quests rotate out."
-				set slot {_s} of {_gui} to {_item}
-				add 1 to {_s}
+					set {_id} to {_b}
+				# day-locked quests are hidden entirely, not greyed out
+				if {questpool::%{_id}%::minday} <= {_d}:
+					set {_prog} to {questprog::%{_u}%::%{_id}%} ? 0
+					set {_item} to {questpool::%{_id}%::icon} ? book
+					set name of {_item} to "&e&l%{questpool::%{_id}%::name}%"
+					if {questpool::%{_id}%::tier} is "legendary":
+						set {_tl} to "&5&lLEGENDARY"
+					else if {questpool::%{_id}%::tier} is "medium":
+						set {_tl} to "&6MEDIUM"
+					else:
+						set {_tl} to "&aEASY"
+					if {questpool::%{_id}%::weapon} is set:
+						set lore of {_item} to {_tl}, "&7%{questpool::%{_id}%::desc}%: &f%{_prog}%&7/&f%{questpool::%{_id}%::amount}%", "&7Reward: &b%{questpool::%{_id}%::reward::*}%", "&5Bonus: a legendary weapon (random roll)" and "&8Finish a tier to unlock the next."
+					else:
+						set lore of {_item} to {_tl}, "&7%{questpool::%{_id}%::desc}%: &f%{_prog}%&7/&f%{questpool::%{_id}%::amount}%", "&7Reward: &b%{questpool::%{_id}%::reward::*}%" and "&8Finish a tier to unlock the next."
+					set slot {_slot} of {_gui} to {_item}
+					add 1 to {_slot}
+		# Day-locked quest lines are hidden, so fill their slots with a
+		# labelled pane instead of leaving the board looking broken.
+		while {_slot} <= 26:
+			set {_lp} to gray stained glass pane
+			set name of {_lp} to "&8&lLOCKED"
+			set lore of {_lp} to "&7A quest line here unlocks" and "&7on a later day."
+			set slot {_slot} of {_gui} to {_lp}
+			add 1 to {_slot}
+		# Control row: filler plus the REROLL button in the centre.
+		loop 9 times:
+			set {_f} to black stained glass pane
+			set name of {_f} to "&7 "
+			set slot (26 + loop-value) of {_gui} to {_f}
+		set {_rb} to nether star
+		set name of {_rb} to "&d&lREROLL QUESTS"
+		if {qreroll::%{_u}%} is "%{_d}%":
+			set lore of {_rb} to "&7Resets all 27 lines to tier I", "&7with fresh progress and a new shuffle." and "&cAlready used today. Resets tomorrow."
+		else:
+			set lore of {_rb} to "&7Resets all 27 lines to tier I", "&7with fresh progress and a new shuffle." and "&e&lCLICK TO REROLL &8(once per day)"
+		set slot 31 of {_gui} to {_rb}
 		open {_gui} to player
 
 on inventory click:
 	if "%name of event-inventory%" contains "NAMI QUESTS":
 		cancel event
+		if clicked inventory is not player's inventory:
+			if index of event-slot is 31:
+				if "%event-item%" contains "nether star":
+					close player's inventory
+					if qReroll(player) is true:
+						wait 2 ticks
+						make player execute command "/quest"
 
 # World rewards (day-scaled buried treasure)
 
@@ -539,7 +1286,7 @@ function triggerWorldEvent():
 		broadcast "&7Could be treasure, could be dirt. First shovel wins."
 		exit loop
 
-every 1 hours:
+every 3 hours:
 	triggerWorldEvent()
 
 command /worldreward [<text>]:
@@ -578,16 +1325,19 @@ on break:
 # Testing: complete or uncomplete a quest by name for yourself.
 # Usage: /testquest complete <quest name>
 #        /testquest uncomplete <quest name>
-command /testquest <text> <text>:
+command /testquest <text>:
 	permission: progression.admin
 	permission message: &cNo permission.
 	trigger:
-		set {_action} to arg-1
-		set {_name} to arg-2
+		# first word is the action, the rest is the quest name
+		set {_parts::*} to arg-1 split at " "
+		set {_action} to {_parts::1}
+		delete {_parts::1}
+		set {_name} to join {_parts::*} with " "
 		set {_u} to "%player's uuid%"
 		# find the quest id whose name matches (case-insensitive)
 		set {_id} to 0
-		loop 27 times:
+		loop 81 times:
 			if {questpool::%loop-value%::name} is set:
 				if "%{questpool::%loop-value%::name}%" is "%{_name}%":
 					set {_id} to loop-value
@@ -609,3 +1359,30 @@ command /testquest <text> <text>:
 			send "&aUnmarked '%{questpool::%{_id}%::name}%'. It can be earned again." to player
 		else:
 			send "&cUse: /testquest complete <name>  or  /testquest uncomplete <name>" to player
+
+
+# Cleanup: once a player-placed block is broken, its anti-exploit memory
+# entry is no longer needed. The 1-tick wait guarantees this runs after
+# every other break handler (which still see the entry and skip credit),
+# and it stops {taskplaced::*} from growing forever in variables.csv.
+on break:
+	if {taskplaced::%location of event-block%} is set:
+		set {_l} to location of event-block
+		wait 1 tick
+		delete {taskplaced::%{_l}%}
+
+
+# Performance maintenance: {taskplaced::*} holds one entry per player-placed
+# block (anti-exploit memory) and can grow huge over weeks. This reports the
+# size, and "/placedmemory clear" wipes it. Tradeoff after clearing: blocks
+# placed BEFORE the wipe could be re-broken once for quest/task credit.
+command /placedmemory [<text>]:
+	permission: progression.admin
+	permission message: &cNo permission.
+	trigger:
+		set {_n} to size of {taskplaced::*}
+		if arg-1 is "clear":
+			delete {taskplaced::*}
+			send "&aCleared %{_n}% placed-block entries. Variables file will shrink on next save." to executor
+		else:
+			send "&ePlaced-block memory: %{_n}% entries. Run &6/placedmemory clear &eto purge." to executor

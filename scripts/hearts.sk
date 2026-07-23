@@ -3,6 +3,8 @@
 #
 # Event winners gain a bonus heart (+2 max HP). Bonus hearts are not
 # permanent: each death removes one, down to the vanilla baseline of 10.
+# Permanent hearts are a separate counter (Day 8 Wither kill) and are
+# never removed by death.
 #
 # Depends on: nothing
 #
@@ -11,7 +13,12 @@ function hpSync(p: player):
 	set {_n} to {progression::hearts::%{_p}'s uuid%}
 	if {_n} is not set:
 		set {_n} to 0
-	set max health of {_p} to 10 + {_n}
+	# permanent hearts (Day 8 Wither) are never lost on death
+	set {_perm} to {progression::permhearts::%{_p}'s uuid%}
+	if {_perm} is not set:
+		set {_perm} to 0
+	set {_max} to 10 + {_n} + {_perm}
+	set max health of {_p} to {_max}
 
 on death of player:
 	if {progression::hearts::%victim's uuid%} is set:

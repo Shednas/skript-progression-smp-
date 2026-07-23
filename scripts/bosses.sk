@@ -2,7 +2,8 @@
 # NAMI Finale SMP - Boss Events
 #
 # Every few hours each player gets their own day-scaled boss (two random
-# variants per day, split by dimension on Day 7+) with a themed minion
+# variants per day, split by dimension on Day 7+, and the real Wither in
+# the overworld from Day 8) with a themed minion
 # pack, special attacks, a glowing outline, and an on-screen name/coords
 # readout. Kill it and the loot drops for you alone. Die and it returns
 # once after two hours; die again and it's gone until the next day.
@@ -24,10 +25,15 @@ function pickBoss(day: integer, env: text) :: text:
 		return random element out of ("robber", "horsepower")
 	if {_day} is 6:
 		return "magician"
+	# Day 8 (Week 2): the real Wither rises in the overworld.
+	if {_day} >= 8:
+		if {_env} is "nether":
+			return "hellknight"
+		if {_env} is "end":
+			return "demonlord"
+		return "survivor"
 	if {_env} is "nether":
 		return "hellknight"
-	if {_env} is "end":
-		return "survivor"
 	return "demonlord"
 
 function bossName(key: text) :: text:
@@ -519,6 +525,22 @@ on death:
 		loop all players:
 			if "%loop-player's uuid%" is {_bosstag}:
 				broadcast "&6[NAMI] &e%loop-player% &fhas defeated %name of victim%&f and claimed the spoils!"
+				# Day 8 Wither: one permanent heart, once per player ever.
+				if {_key} is "survivor":
+					if {bossHeart::%loop-player's uuid%} is not set:
+						set {bossHeart::%loop-player's uuid%} to true
+						add 1 to {progression::permhearts::%loop-player's uuid%}
+						set {_bn} to {progression::hearts::%loop-player's uuid%}
+						if {_bn} is not set:
+							set {_bn} to 0
+						set {_pn} to {progression::permhearts::%loop-player's uuid%}
+						set {_mx} to 10 + {_bn} + {_pn}
+						set max health of loop-player to {_mx}
+						heal loop-player by 1
+						play sound "entity.player.levelup" with volume 1.2 to loop-player
+						play sound "block.beacon.activate" with volume 0.8 to loop-player
+						send title "&c&l+1 PERMANENT HEART" with subtitle "&7Taken from the Wither" to loop-player for 3 seconds
+						broadcast "&d&l[NAMI] &e&l%loop-player% &d&lslew THE WITHER and gained a &c&lPERMANENT HEART!"
 	else if metadata value "namiminion" of victim is true:
 		clear drops
 
@@ -561,70 +583,100 @@ function dropBossLoot(loc: location, day: integer):
 		drop 4 golden apples at {_loc}
 		drop 16 iron ingots at {_loc}
 	else if {_d} is 3:
-		drop 12 copper blocks at {_loc}
-		drop 5 golden apples at {_loc}
-		drop 32 experience bottles at {_loc}
+		drop 16 copper blocks at {_loc}
+		drop 8 golden apples at {_loc}
+		drop 48 experience bottles at {_loc}
+		drop 8 diamonds at {_loc}
 	else if {_d} is 4:
-		drop 24 iron blocks at {_loc}
-		drop 12 gold blocks at {_loc}
+		drop 8 iron blocks at {_loc}
+		drop 4 gold blocks at {_loc}
 		drop netherite upgrade smithing template at {_loc}
 		drop 6 golden apples at {_loc}
 	else if {_d} is 5:
-		drop 24 golden apples at {_loc}
+		drop 12 golden apples at {_loc}
 		drop 64 experience bottles at {_loc}
-		drop 64 experience bottles at {_loc}
-		drop 32 diamonds at {_loc}
+		drop 24 diamonds at {_loc}
 	else if {_d} is 6:
+		# plain items first: a later failure can never swallow the reward
+		drop 3 enchanted golden apples at {_loc}
+		drop 32 experience bottles at {_loc}
 		set {_h} to diamond helmet
 		enchant {_h} with protection 4
 		enchant {_h} with unbreaking 3
+		drop {_h} at {_loc}
 		set {_c} to diamond chestplate
 		enchant {_c} with protection 4
 		enchant {_c} with unbreaking 3
+		drop {_c} at {_loc}
 		set {_l} to diamond leggings
 		enchant {_l} with protection 4
 		enchant {_l} with unbreaking 3
+		drop {_l} at {_loc}
 		set {_b} to diamond boots
 		enchant {_b} with protection 4
 		enchant {_b} with feather falling 4
-		drop {_h} at {_loc}
-		drop {_c} at {_loc}
-		drop {_l} at {_loc}
 		drop {_b} at {_loc}
-		drop 5 enchanted golden apples at {_loc}
-		drop 32 experience bottles at {_loc}
-	else:
+	else if {_d} is 7:
+		# plain items first: a later failure can never swallow the reward
+		drop 3 enchanted golden apples at {_loc}
+		drop 4 netherite ingots at {_loc}
 		set {_sw} to netherite sword
 		enchant {_sw} with sharpness 5
 		enchant {_sw} with unbreaking 3
 		enchant {_sw} with fire aspect 2
 		enchant {_sw} with looting 3
-		set {_sp} to netherite spear
-		enchant {_sp} with sharpness 5
-		enchant {_sp} with lunge 3
-		enchant {_sp} with unbreaking 3
+		drop {_sw} at {_loc}
 		set {_pick} to netherite pickaxe
 		enchant {_pick} with efficiency 5
 		enchant {_pick} with fortune 3
 		enchant {_pick} with unbreaking 3
+		drop {_pick} at {_loc}
 		set {_axe} to netherite axe
 		enchant {_axe} with sharpness 5
 		enchant {_axe} with efficiency 5
 		enchant {_axe} with unbreaking 3
-		drop {_sw} at {_loc}
-		drop {_sp} at {_loc}
-		drop {_pick} at {_loc}
 		drop {_axe} at {_loc}
+		# spear last: it is a custom item with a custom enchantment, so if
+		# anything in this branch is going to fail at runtime, it is this
+		set {_sp} to netherite spear
+		enchant {_sp} with sharpness 5
+		enchant {_sp} with lunge 3
+		enchant {_sp} with unbreaking 3
+		drop {_sp} at {_loc}
+	else:
+		# Day 8+: the Wither. Vanilla drops are cleared, so the star is
+		# handed back here. The permanent heart is granted separately in
+		# the boss death handler, where the killer is known.
 		drop 3 enchanted golden apples at {_loc}
-		drop 4 netherite ingots at {_loc}
+		drop 1 nether star at {_loc}
+		drop 8 shulker shells at {_loc}
+		drop 64 firework rocket at {_loc}
+		drop 64 firework rocket at {_loc}
+		drop 64 breeze rods at {_loc}
+		drop 64 breeze rods at {_loc}
 
 # Scheduling & admin
-every 3 hours:
-	broadcast "&4&l[NAMI] The ground trembles. In 5 minutes, a hunter rises for each of you. Pray, or prepare."
-	wait 5 minutes
-	broadcast "&4&l[NAMI] The hunt begins."
+# Each player builds up their own boss timer while online. It accumulates
+# across sessions, so someone who plays in short bursts still gets their
+# boss. 120 minutes of online time = one boss.
+every 1 minute:
+	set {_d} to gpDay()
 	loop all players:
-		tryBoss(loop-player)
+		set {_u} to "%loop-player's uuid%"
+		# timer freezes while they are done for the day or mid-fight,
+		# so no warnings fire for a boss that cannot come
+		if {bossKilled::%{_u}%} is "%{_d}%":
+			continue
+		if {bossentity::%{_u}%} is set:
+			continue
+		add 1 to {playtime::%{_u}%}
+		set {_m} to {playtime::%{_u}%}
+		if {_m} is 115:
+			send "&4&l[NAMI] The ground trembles. A hunter rises for you in 5 minutes." to loop-player
+			play sound "entity.wither.ambient" with volume 0.7 to loop-player
+		else if {_m} >= 120:
+			set {playtime::%{_u}%} to 0
+			tryBoss(loop-player)
 
 command /bosses [<text>]:
 	permission: progression.admin
@@ -643,6 +695,9 @@ command /bosses [<text>]:
 			delete {bossRespawn::*}
 			delete {bossDeaths::*}
 			send "&aCleared the daily locks. Everyone is eligible again." to executor
+		else if arg-1 is "loot":
+			dropBossLoot(location of executor, gpDay())
+			send "&aDropped today's boss loot (day %gpDay()%) at your feet. Anything missing here is a runtime error, check the console." to executor
 		else if arg-1 is "stop":
 			loop all entities:
 				if metadata value "namiboss" of loop-entity is set:
@@ -656,6 +711,7 @@ command /bosses [<text>]:
 			send "&e/bosses now    (respects daily gate)" to executor
 			send "&e/bosses force  (ignore gate, testing)" to executor
 			send "&e/bosses reset  (clear daily locks)" to executor
+			send "&e/bosses loot   (drop today's loot at you, testing)" to executor
 			send "&e/bosses stop   (despawn all)" to executor
 
 # Player-facing reward preview
@@ -666,7 +722,7 @@ command /bossreward [<integer>]:
 			stop
 		send "&6&lNAMI BOSS REWARDS" to player
 		send "&7Kill your daily boss to claim these. Type &f/bossreward <day> &7for one day." to player
-		loop 7 times:
+		loop 8 times:
 			bossRewardLine(player, loop-value)
 
 function bossRewardLine(p: player, d: integer):
@@ -675,12 +731,14 @@ function bossRewardLine(p: player, d: integer):
 	else if {_d} is 2:
 		send "&e&lDay 2 &7- 24 Steak, 4 Golden Apples, 16 Iron Ingots" to {_p}
 	else if {_d} is 3:
-		send "&e&lDay 3 &7- 12 Copper Blocks, 5 Golden Apples, 32 XP Bottles" to {_p}
+		send "&e&lDay 3 &7- 16 Copper Blocks, 8 Golden Apples, 48 XP Bottles, 8 Diamonds" to {_p}
 	else if {_d} is 4:
-		send "&e&lDay 4 &7- 24 Iron Blocks, 12 Gold Blocks, Netherite Upgrade Template, 6 Golden Apples" to {_p}
+		send "&e&lDay 4 &7- 8 Iron Blocks, 4 Gold Blocks, Netherite Upgrade Template, 6 Golden Apples" to {_p}
 	else if {_d} is 5:
-		send "&e&lDay 5 &7- 24 Golden Apples, 128 XP Bottles, 32 Diamonds" to {_p}
+		send "&e&lDay 5 &7- 12 Golden Apples, 64 XP Bottles, 24 Diamonds" to {_p}
 	else if {_d} is 6:
-		send "&e&lDay 6 &7- Full Protection IV Diamond Armour, 5 Notch Apples, 32 XP Bottles" to {_p}
+		send "&e&lDay 6 &7- Full Protection IV Diamond Armour, 3 Notch Apples, 32 XP Bottles" to {_p}
+	else if {_d} >= 8:
+		send "&d&lDay 8+ &7- THE WITHER: 3 Notch Apples, Nether Star, 8 Shulker Shells, 128 Fireworks, 128 Breeze Rods, &c+1 PERMANENT HEART &7(first kill only)" to {_p}
 	else:
 		send "&e&lDay 7 &7- Maxed Netherite Sword, Spear, Pickaxe & Axe, 3 Notch Apples, 4 Netherite Ingots" to {_p}

@@ -7,13 +7,13 @@ Player commands need no permission. Admin commands use the
 
 | Command | What it does |
 |---|---|
-| `/quest` | Open your quest board (27 quest lines, each with 3 tiers; finishing a tier unlocks the next). |
-| `/quest reroll` | Reset all 27 quest lines to tier I with fresh progress and reshuffle the board. Once per day. Also available as the nether-star REROLL button at the bottom of `/quest`. |
-| `/bounty` | Show the kill-bounty leaderboard. Rewards scale with the murderer's kill count AND the current day. |
+| `/quest` | Open your quest board (27 quest lines, three tiers each). |
+| `/quest reroll` | Reset all 27 lines to tier I with fresh progress and a new shuffle. Once per day. Also available as the nether-star button in the quest board. |
+| `/dailytask` | List all six of today's daily tasks with progress and rewards. Finishing all six grants the day's relic. |
+| `/sidebar` | Toggle the sidebar on or off (remembered across relogs). |
+| `/reward` | Open your reward stash: overflow rewards land here when your inventory is full. Take-only. |
+| `/bounty` | Show the kill-bounty leaderboard. Payouts scale with both the murderer's kill count and the current day. |
 | `/bossreward [day]` | List boss loot for every day, or a single day. |
-| `/dailytask` | Show all six of today's daily tasks with progress and rewards. Aliases: `/dailytasks`, `/tasks`. |
-| `/sidebar` | Toggle the sidebar on or off (remembered across relogs). Alias: `/board`. |
-| `/reward` | Open your reward stash (holds rewards that didn't fit in your inventory). Alias: `/rewards`. |
 | `/syncrelic` | Re-grant today's relic if you finished all six daily tasks but never received it (op-gated safety net). |
 
 ## Admin
@@ -43,6 +43,22 @@ Player commands need no permission. Admin commands use the
 | `/relic <type>` | Give yourself a relic. Types: speed, strength, haste, jump, resist, regen, fire. |
 | `/worldreward start` | Spawn a buried world-reward now. |
 | `/worldreward stop` | Remove the active world-reward. |
+
+### Casino
+| Command | What it does |
+|---|---|
+| `/casino spawn` | Place the Father Fortune casino NPC where you stand (the town church, ideally). |
+| `/casino remove` | Remove all casino NPCs. |
+
+Players right-click Father Fortune, pick a game, place their stake (iron,
+gold, emeralds, diamonds, netherite ingots or blocks, XP bottles, or logs)
+in the deposit slot, confirm, and hit START. Every game is a 50/50 round;
+a win then rolls a bonus ladder: about half of wins push (stake back),
+the rest pay 2x up to a rare 50x jackpot, giving the house a gentle ~3%
+edge overall. Results stay on screen with PLAY AGAIN and GO BACK buttons.
+Closing any screen mid-bet refunds the stake, and a stake stranded by a
+crash is returned on next join. Eight games, three free spins per day,
+and a Top Winners board. Big wins are broadcast to the whole server.
 
 ### Testing / debug
 | Command | What it does |

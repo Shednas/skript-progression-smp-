@@ -14,82 +14,237 @@
 #
 
 on load:
-	set {tasks::1::1::name} to "Harvest Wheat"
-	set {tasks::1::1::type} to "harvest"
-	set {tasks::1::1::target} to "wheat"
-	set {tasks::1::1::amount} to 32
-	set {tasks::1::1::reward} to 16 bread
-	set {tasks::1::2::name} to "Kill Zombies"
-	set {tasks::1::2::type} to "kill"
-	set {tasks::1::2::target} to "zombie"
-	set {tasks::1::2::amount} to 5
-	set {tasks::1::2::reward} to 2 golden apples
+	# Six tasks per day. Kept easy to medium, and every target respects
+	# what that day's mining locks actually allow.
+	set {tasks::1::1::name} to "Timber Haul"
+	set {tasks::1::1::type} to "mine"
+	set {tasks::1::1::target} to "oak log"
+	set {tasks::1::1::amount} to 48
+	set {tasks::1::1::reward} to 32 birch logs
+	set {tasks::1::2::name} to "Bread Winner"
+	set {tasks::1::2::type} to "harvest"
+	set {tasks::1::2::target} to "wheat"
+	set {tasks::1::2::amount} to 32
+	set {tasks::1::2::reward} to 16 bread
+	set {tasks::1::3::name} to "Zombie Cleanup"
+	set {tasks::1::3::type} to "kill"
+	set {tasks::1::3::target} to "zombie"
+	set {tasks::1::3::amount} to 8
+	set {tasks::1::3::reward} to 2 golden apples
+	set {tasks::1::4::name} to "Sand Sifter"
+	set {tasks::1::4::type} to "mine"
+	set {tasks::1::4::target} to "sand"
+	set {tasks::1::4::amount} to 64
+	set {tasks::1::4::reward} to 32 glass
+	set {tasks::1::5::name} to "Bone Duty"
+	set {tasks::1::5::type} to "kill"
+	set {tasks::1::5::target} to "skeleton"
+	set {tasks::1::5::amount} to 6
+	set {tasks::1::5::reward} to 32 bone meal
+	set {tasks::1::6::name} to "Groundwork"
+	set {tasks::1::6::type} to "mine"
+	set {tasks::1::6::target} to "dirt"
+	set {tasks::1::6::amount} to 64
+	set {tasks::1::6::reward} to 32 gravel
 
-	set {tasks::2::1::name} to "Mine Coal Ore"
+	set {tasks::2::1::name} to "Rock Bottom"
 	set {tasks::2::1::type} to "mine"
-	set {tasks::2::1::target} to "coal ore"
-	set {tasks::2::1::amount} to 24
-	set {tasks::2::1::reward} to 4 emeralds
-	set {tasks::2::2::name} to "Kill Skeletons"
-	set {tasks::2::2::type} to "kill"
-	set {tasks::2::2::target} to "skeleton"
-	set {tasks::2::2::amount} to 8
-	set {tasks::2::2::reward} to 16 arrows
+	set {tasks::2::1::target} to "cobblestone"
+	set {tasks::2::1::amount} to 128
+	set {tasks::2::1::reward} to 64 stone
+	set {tasks::2::2::name} to "Coal Rush"
+	set {tasks::2::2::type} to "mine"
+	set {tasks::2::2::target} to "coal ore"
+	set {tasks::2::2::amount} to 24
+	set {tasks::2::2::reward} to 32 coal
+	set {tasks::2::3::name} to "Web Clearing"
+	set {tasks::2::3::type} to "kill"
+	set {tasks::2::3::target} to "spider"
+	set {tasks::2::3::amount} to 10
+	set {tasks::2::3::reward} to 32 string
+	set {tasks::2::4::name} to "Carrot Top"
+	set {tasks::2::4::type} to "harvest"
+	set {tasks::2::4::target} to "carrot"
+	set {tasks::2::4::amount} to 32
+	set {tasks::2::4::reward} to 16 golden carrots
+	set {tasks::2::5::name} to "Gravel Pit"
+	set {tasks::2::5::type} to "mine"
+	set {tasks::2::5::target} to "gravel"
+	set {tasks::2::5::amount} to 64
+	set {tasks::2::5::reward} to 32 flint
+	set {tasks::2::6::name} to "Boom Patrol"
+	set {tasks::2::6::type} to "kill"
+	set {tasks::2::6::target} to "creeper"
+	set {tasks::2::6::amount} to 5
+	set {tasks::2::6::reward} to 16 gunpowder
 
-	set {tasks::3::1::name} to "Mine Copper Ore"
+	set {tasks::3::1::name} to "Copper Rush"
 	set {tasks::3::1::type} to "mine"
 	set {tasks::3::1::target} to "copper ore"
-	set {tasks::3::1::amount} to 20
-	set {tasks::3::1::reward} to 3 emeralds
-	set {tasks::3::2::name} to "Harvest Carrots"
-	set {tasks::3::2::type} to "harvest"
-	set {tasks::3::2::target} to "carrot"
-	set {tasks::3::2::amount} to 24
-	set {tasks::3::2::reward} to 8 golden carrots
+	set {tasks::3::1::amount} to 32
+	set {tasks::3::1::reward} to 16 of copper block
+	set {tasks::3::2::name} to "Archery Supply"
+	set {tasks::3::2::type} to "kill"
+	set {tasks::3::2::target} to "skeleton"
+	set {tasks::3::2::amount} to 12
+	set {tasks::3::2::reward} to 64 arrows
+	set {tasks::3::3::name} to "Spud Farm"
+	set {tasks::3::3::type} to "harvest"
+	set {tasks::3::3::target} to "potato"
+	set {tasks::3::3::amount} to 48
+	set {tasks::3::3::reward} to 32 of baked potato
+	set {tasks::3::4::name} to "Stone Mason"
+	set {tasks::3::4::type} to "mine"
+	set {tasks::3::4::target} to "stone"
+	set {tasks::3::4::amount} to 128
+	set {tasks::3::4::reward} to 64 of stone bricks
+	set {tasks::3::5::name} to "Glass Works"
+	set {tasks::3::5::type} to "mine"
+	set {tasks::3::5::target} to "sand"
+	set {tasks::3::5::amount} to 128
+	set {tasks::3::5::reward} to 64 glass
+	set {tasks::3::6::name} to "Deep Digger"
+	set {tasks::3::6::type} to "mine"
+	set {tasks::3::6::target} to "deepslate"
+	set {tasks::3::6::amount} to 96
+	set {tasks::3::6::reward} to 64 of cobbled deepslate
 
-	set {tasks::4::1::name} to "Mine Iron Ore"
+	set {tasks::4::1::name} to "Iron Age"
 	set {tasks::4::1::type} to "mine"
 	set {tasks::4::1::target} to "iron ore"
-	set {tasks::4::1::amount} to 16
-	set {tasks::4::1::reward} to 2 diamonds
-	set {tasks::4::2::name} to "Kill Creepers"
-	set {tasks::4::2::type} to "kill"
-	set {tasks::4::2::target} to "creeper"
-	set {tasks::4::2::amount} to 6
-	set {tasks::4::2::reward} to 8 gunpowder
+	set {tasks::4::1::amount} to 32
+	set {tasks::4::1::reward} to 8 of iron block
+	set {tasks::4::2::name} to "Gold Fever"
+	set {tasks::4::2::type} to "mine"
+	set {tasks::4::2::target} to "gold ore"
+	set {tasks::4::2::amount} to 16
+	set {tasks::4::2::reward} to 4 of gold block
+	set {tasks::4::3::name} to "Creeper Farm"
+	set {tasks::4::3::type} to "kill"
+	set {tasks::4::3::target} to "creeper"
+	set {tasks::4::3::amount} to 10
+	set {tasks::4::3::reward} to 32 gunpowder
+	set {tasks::4::4::name} to "Beet Harvest"
+	set {tasks::4::4::type} to "harvest"
+	set {tasks::4::4::target} to "beetroot"
+	set {tasks::4::4::amount} to 32
+	set {tasks::4::4::reward} to 24 bread
+	set {tasks::4::5::name} to "Clay Works"
+	set {tasks::4::5::type} to "mine"
+	set {tasks::4::5::target} to "clay"
+	set {tasks::4::5::amount} to 48
+	set {tasks::4::5::reward} to 64 of bricks
+	set {tasks::4::6::name} to "Night Watch"
+	set {tasks::4::6::type} to "kill"
+	set {tasks::4::6::target} to "zombie"
+	set {tasks::4::6::amount} to 20
+	set {tasks::4::6::reward} to 64 of smooth stone
 
-	set {tasks::5::1::name} to "Mine Diamond Ore"
+	set {tasks::5::1::name} to "Diamond Rush"
 	set {tasks::5::1::type} to "mine"
 	set {tasks::5::1::target} to "diamond ore"
-	set {tasks::5::1::amount} to 6
-	set {tasks::5::1::reward} to 5 emeralds
-	set {tasks::5::2::name} to "Kill Spiders"
-	set {tasks::5::2::type} to "kill"
-	set {tasks::5::2::target} to "spider"
-	set {tasks::5::2::amount} to 10
-	set {tasks::5::2::reward} to 2 golden apples
+	set {tasks::5::1::amount} to 8
+	set {tasks::5::1::reward} to 12 diamonds
+	set {tasks::5::2::name} to "Redstone Run"
+	set {tasks::5::2::type} to "mine"
+	set {tasks::5::2::target} to "redstone ore"
+	set {tasks::5::2::amount} to 32
+	set {tasks::5::2::reward} to 64 redstone
+	set {tasks::5::3::name} to "Lapis Lover"
+	set {tasks::5::3::type} to "mine"
+	set {tasks::5::3::target} to "lapis ore"
+	set {tasks::5::3::amount} to 16
+	set {tasks::5::3::reward} to 64 lapis lazuli
+	set {tasks::5::4::name} to "Witch Hunt"
+	set {tasks::5::4::type} to "kill"
+	set {tasks::5::4::target} to "witch"
+	set {tasks::5::4::amount} to 5
+	set {tasks::5::4::reward} to 32 of glowstone
+	set {tasks::5::5::name} to "Quartz Quest"
+	set {tasks::5::5::type} to "mine"
+	set {tasks::5::5::target} to "nether quartz ore"
+	set {tasks::5::5::amount} to 64
+	set {tasks::5::5::reward} to 64 of quartz block
+	set {tasks::5::6::name} to "Obsidian Order"
+	set {tasks::5::6::type} to "mine"
+	set {tasks::5::6::target} to "obsidian"
+	set {tasks::5::6::amount} to 12
+	set {tasks::5::6::reward} to 32 of obsidian
 
-	set {tasks::6::1::name} to "Mine Redstone Ore"
+	set {tasks::6::1::name} to "Bookbinder"
 	set {tasks::6::1::type} to "mine"
-	set {tasks::6::1::target} to "redstone ore"
-	set {tasks::6::1::amount} to 16
-	set {tasks::6::1::reward} to 16 lapis lazuli
-	set {tasks::6::2::name} to "Harvest Wheat"
-	set {tasks::6::2::type} to "harvest"
-	set {tasks::6::2::target} to "wheat"
-	set {tasks::6::2::amount} to 48
-	set {tasks::6::2::reward} to 4 of bookshelf
+	set {tasks::6::1::target} to "sugar cane"
+	set {tasks::6::1::amount} to 64
+	set {tasks::6::1::reward} to 32 books
+	set {tasks::6::2::name} to "XP Grind"
+	set {tasks::6::2::type} to "kill"
+	set {tasks::6::2::target} to "zombie"
+	set {tasks::6::2::amount} to 32
+	set {tasks::6::2::reward} to 64 experience bottles
+	set {tasks::6::3::name} to "Netherrack Run"
+	set {tasks::6::3::type} to "mine"
+	set {tasks::6::3::target} to "netherrack"
+	set {tasks::6::3::amount} to 256
+	set {tasks::6::3::reward} to 64 of nether bricks
+	set {tasks::6::4::name} to "Melon Patch"
+	set {tasks::6::4::type} to "mine"
+	set {tasks::6::4::target} to "melon"
+	set {tasks::6::4::amount} to 32
+	set {tasks::6::4::reward} to 64 glass
+	set {tasks::6::5::name} to "Blaze Blitz"
+	set {tasks::6::5::type} to "kill"
+	set {tasks::6::5::target} to "blaze"
+	set {tasks::6::5::amount} to 8
+	set {tasks::6::5::reward} to 32 blaze powder
+	set {tasks::6::6::name} to "Crystal Cutter"
+	set {tasks::6::6::type} to "mine"
+	set {tasks::6::6::target} to "amethyst"
+	set {tasks::6::6::amount} to 16
+	set {tasks::6::6::reward} to 16 of amethyst block
 
-	set {tasks::7::1::name} to "Mine Ancient Debris"
+	set {tasks::7::1::name} to "Debris Hunter"
 	set {tasks::7::1::type} to "mine"
 	set {tasks::7::1::target} to "ancient debris"
 	set {tasks::7::1::amount} to 4
-	set {tasks::7::1::reward} to 1 enchanted golden apple
-	set {tasks::7::2::name} to "Kill Endermen"
+	set {tasks::7::1::reward} to 2 netherite ingots
+	set {tasks::7::2::name} to "Ghast Buster"
 	set {tasks::7::2::type} to "kill"
-	set {tasks::7::2::target} to "enderman"
-	set {tasks::7::2::amount} to 8
-	set {tasks::7::2::reward} to 5 diamonds
+	set {tasks::7::2::target} to "ghast"
+	set {tasks::7::2::amount} to 5
+	set {tasks::7::2::reward} to 16 ghast tears
+	set {tasks::7::3::name} to "Piglin Purge"
+	set {tasks::7::3::type} to "kill"
+	set {tasks::7::3::target} to "piglin"
+	set {tasks::7::3::amount} to 16
+	set {tasks::7::3::reward} to 6 of gold block
+	set {tasks::7::4::name} to "Quartz Baron"
+	set {tasks::7::4::type} to "mine"
+	set {tasks::7::4::target} to "nether quartz ore"
+	set {tasks::7::4::amount} to 128
+	set {tasks::7::4::reward} to 128 of quartz block
+	set {tasks::7::5::name} to "Blackstone Baron"
+	set {tasks::7::5::type} to "mine"
+	set {tasks::7::5::target} to "blackstone"
+	set {tasks::7::5::amount} to 128
+	set {tasks::7::5::reward} to 64 of polished blackstone
+	set {tasks::7::6::name} to "Magma Miner"
+	set {tasks::7::6::type} to "mine"
+	set {tasks::7::6::target} to "magma block"
+	set {tasks::7::6::amount} to 64
+	set {tasks::7::6::reward} to 32 magma cream
+
+# Plain action text for a task ("Mine copper ore", "Kill skeletons"), so
+# players never have to guess what a flavour name means.
+function tDesc(d: integer, n: integer) :: text:
+	set {_ty} to {tasks::%{_d}%::%{_n}%::type}
+	set {_tg} to {tasks::%{_d}%::%{_n}%::target}
+	if {_ty} is "mine":
+		return "Mine %{_tg}%"
+	if {_ty} is "harvest":
+		return "Harvest %{_tg}%"
+	if {_tg} is "witch":
+		return "Kill witches"
+	return "Kill %{_tg}%s"
 
 function getDailyRelic(d: integer) :: text:
 	set {_m} to mod({_d}, 7)
@@ -117,25 +272,29 @@ function tAdd(p: player, n: integer):
 	set {_goal} to {tasks::%{_d}%::%{_n}%::amount}
 	if {_prog} >= {_goal}:
 		set {task::done::%{_d}%::%{_n}%::%{_uuid}%} to true
-		give {tasks::%{_d}%::%{_n}%::reward} to {_p}
+		npGive({_p}, {tasks::%{_d}%::%{_n}%::reward})
 		play sound "entity.player.levelup" with volume 1 to {_p}
 		broadcast "&a[NAMI] &e%{_p}% &afinished the daily task &e%{tasks::%{_d}%::%{_n}%::name}% &aand earned &e%{tasks::%{_d}%::%{_n}%::reward}%&a!"
-	# Both tasks done and relic not yet claimed -> grant the daily relic.
-	if {task::done::%{_d}%::1::%{_uuid}%} is set:
-		if {task::done::%{_d}%::2::%{_uuid}%} is set:
-			if {task::wonrelic::%{_d}%::%{_uuid}%} is not set:
-				set {_rk} to getDailyRelic({_d})
-				giveRelic({_p}, {_rk})
-				set {task::wonrelic::%{_d}%::%{_uuid}%} to true
-				play sound "block.beacon.activate" with volume 1 to {_p}
-				send "&5[NAMI] All tasks complete! The %{relic::%{_rk}%::name}% &5is now yours!" to {_p}
+	# All six tasks done and relic not yet claimed -> grant the daily relic.
+	set {_all} to true
+	loop 6 times:
+		if {tasks::%{_d}%::%loop-value%::name} is set:
+			if {task::done::%{_d}%::%loop-value%::%{_uuid}%} is not set:
+				set {_all} to false
+	if {_all} is true:
+		if {task::wonrelic::%{_d}%::%{_uuid}%} is not set:
+			set {_rk} to getDailyRelic({_d})
+			giveRelic({_p}, {_rk})
+			set {task::wonrelic::%{_d}%::%{_uuid}%} to true
+			play sound "block.beacon.activate" with volume 1 to {_p}
+			send "&5[NAMI] All six tasks complete! The %{relic::%{_rk}%::name}% &5is now yours!" to {_p}
 
 on break:
 	if {taskplaced::%location of event-block%} is set:
 		stop
 	set {_d} to gpDay()
 	set {_b} to "%type of event-block%"
-	loop 2 times:
+	loop 6 times:
 		set {_n} to loop-value
 		if {tasks::%{_d}%::%{_n}%::type} is set:
 			if {_b} contains {tasks::%{_d}%::%{_n}%::target}:
@@ -150,21 +309,86 @@ on death:
 		if victim is not a player:
 			set {_d} to gpDay()
 			set {_v} to "%type of victim%"
-			loop 2 times:
+			loop 6 times:
 				if {tasks::%{_d}%::%loop-value%::type} is "kill":
 					if {_v} contains {tasks::%{_d}%::%loop-value%::target}:
 						tAdd(attacker, loop-value)
 
+# Bounty rewards scale on TWO axes: how many kills the murderer has, and
+# what day it is. Hunting the same 4-kill murderer on Day 6 pays far more
+# than on Day 2, because the fight is far more dangerous.
 function bRewardText(k: integer) :: text:
+	set {_d} to gpDay()
 	if {_k} <= 2:
-		return "1 Golden Apple"
+		if {_d} <= 2:
+			return "2 GApples"
+		if {_d} <= 4:
+			return "3 GApples +XP"
+		return "5 GApples +XP"
 	if {_k} <= 4:
-		return "3 Golden Apples"
+		if {_d} <= 2:
+			return "4 GApples +XP"
+		if {_d} <= 4:
+			return "6 GApples +XP"
+		return "8 GApples +Diamonds"
 	if {_k} <= 6:
-		return "8 XP Bottles"
+		if {_d} <= 2:
+			return "6 GApples +XP"
+		if {_d} <= 4:
+			return "1 Notch Apple +XP"
+		return "Notch Apple +Diamonds"
 	if {_k} <= 9:
-		return "2 Notch Apples"
+		if {_d} <= 2:
+			return "1 Notch Apple +XP"
+		if {_d} <= 4:
+			return "2 Notch Apples +XP"
+		return "3 Notch +Diamonds"
 	return "THE MAX SWORD"
+
+# Short names for the sidebar, where the verbose reward text gets cramped.
+function bCacheName(k: integer) :: text:
+	if {_k} <= 2:
+		return "Cache I"
+	if {_k} <= 4:
+		return "Cache II"
+	if {_k} <= 6:
+		return "Cache III"
+	if {_k} <= 9:
+		return "Cache IV"
+	return "MAX SWORD"
+
+# Actual payout matching bRewardText. Kills 10+ are handled separately
+# (the Murderer's End sword path).
+function bBountyPay(p: object, k: integer):
+	set {_d} to gpDay()
+	if {_k} <= 2:
+		if {_d} <= 2:
+			npGive({_p}, 2 golden apples)
+		else if {_d} <= 4:
+			npGive({_p}, (3 golden apples and 8 experience bottles))
+		else:
+			npGive({_p}, (5 golden apples and 16 experience bottles))
+	else if {_k} <= 4:
+		if {_d} <= 2:
+			npGive({_p}, (4 golden apples and 8 experience bottles))
+		else if {_d} <= 4:
+			npGive({_p}, (6 golden apples and 16 experience bottles))
+		else:
+			npGive({_p}, (8 golden apples, 24 experience bottles and 4 diamonds))
+	else if {_k} <= 6:
+		if {_d} <= 2:
+			npGive({_p}, (6 golden apples and 16 experience bottles))
+		else if {_d} <= 4:
+			npGive({_p}, (1 enchanted golden apple and 24 experience bottles))
+		else:
+			npGive({_p}, (1 enchanted golden apple, 32 experience bottles and 8 diamonds))
+	else:
+		if {_d} <= 2:
+			npGive({_p}, (1 enchanted golden apple and 24 experience bottles))
+		else if {_d} <= 4:
+			npGive({_p}, (2 enchanted golden apples and 32 experience bottles))
+		else:
+			npGive({_p}, (3 enchanted golden apples, 48 experience bottles and 12 diamonds))
 
 function bSword() :: item:
 	set {_d} to gpDay()
@@ -197,20 +421,15 @@ on death of player:
 				delete {kills::%{_vu}%}
 				delete {killname::%{_vu}%}
 				if {_k} >= 10:
-					give bSword() to attacker
-					give 2 enchanted golden apples to attacker
+					npGive(attacker, bSword())
+					npGive(attacker, 2 enchanted golden apples)
+					if gpDay() >= 5:
+						npGive(attacker, 16 diamonds)
 					play sound "entity.player.levelup" with volume 1.2 to attacker
 					broadcast "&4[NAMI] %victim% the murderer (%{_k}% kills) has been PURGED by &e%attacker%&4!"
 					broadcast "&6[NAMI] %attacker% claimed the Murderer's End sword. Thank you for making our server safe for everyone."
 				else:
-					if {_k} <= 2:
-						give 1 golden apple to attacker
-					else if {_k} <= 4:
-						give 3 golden apples to attacker
-					else if {_k} <= 6:
-						give 8 experience bottles to attacker
-					else:
-						give 2 enchanted golden apples to attacker
+					bBountyPay(attacker, {_k})
 					play sound "entity.player.levelup" with volume 1 to attacker
 					broadcast "&c[NAMI] %attacker% took down %victim% (%{_k}% kills) and claimed the bounty: %bRewardText({_k})%. Thank you for making our server safe for everyone."
 				stop
@@ -277,22 +496,38 @@ every 5 seconds:
 			set {_b2} to loop-value
 			set {_u2} to loop-index
 	loop all players:
+		if {sidebaroff::%loop-player's uuid%} is set:
+			continue
 		set {_d} to gpDay()
 		set {_id} to "%loop-player's uuid%"
 		set title of loop-player's fastboard to "&6&lNAMI SMP"
 		set line 1 of loop-player's fastboard to "&b&lDAY %{_d}%"
-		set line 2 of loop-player's fastboard to "&a&lDAILY TASKS"
-		loop 2 times:
-			set {_n} to loop-value-2
-			set {_line} to 2 + {_n}
-			if {tasks::%{_d}%::%{_n}%::name} is set:
-				if {task::done::%{_d}%::%{_n}%::%{_id}%} is set:
-					set line {_line} of loop-player's fastboard to "&f%{tasks::%{_d}%::%{_n}%::name}% &a✔"
+		# count finished tasks, and collect the first two still open
+		set {_done} to 0
+		delete {_open::*}
+		loop 6 times:
+			if {tasks::%{_d}%::%loop-value-2%::name} is set:
+				if {task::done::%{_d}%::%loop-value-2%::%{_id}%} is set:
+					add 1 to {_done}
 				else:
-					set {_p} to {task::prog::%{_d}%::%{_n}%::%{_id}%} ? 0
-					set line {_line} of loop-player's fastboard to "&f%{tasks::%{_d}%::%{_n}%::name}% &7(%{_p}%/%{tasks::%{_d}%::%{_n}%::amount}%)"
+					if size of {_open::*} < 2:
+						add loop-value-2 to {_open::*}
+		set line 2 of loop-player's fastboard to "&a&lDAILY TASKS &7(%{_done}%/6)"
+		set {_slot} to 0
+		loop 2 times:
+			set {_line} to 2 + loop-value-2
+			set {_n} to {_open::%loop-value-2%}
+			if {_n} is set:
+				set {_p} to {task::prog::%{_d}%::%{_n}%::%{_id}%} ? 0
+				set line {_line} of loop-player's fastboard to "&f%tDesc({_d}, {_n})% &7(%{_p}%/%{tasks::%{_d}%::%{_n}%::amount}%)"
 			else:
-				set line {_line} of loop-player's fastboard to "&7No tasks today"
+				if {_done} >= 6:
+					if loop-value-2 is 1:
+						set line {_line} of loop-player's fastboard to "&aAll tasks done &a✔"
+					else:
+						set line {_line} of loop-player's fastboard to "&7 "
+				else:
+					set line {_line} of loop-player's fastboard to "&7 "
 		set {_drk} to getDailyRelic({_d})
 		set {_drName} to {relic::%{_drk}%::name}
 		set line 5 of loop-player's fastboard to "&7Complete Daily Tasks for:"
@@ -303,11 +538,11 @@ every 5 seconds:
 		set line 7 of loop-player's fastboard to "&7 "
 		set line 8 of loop-player's fastboard to "&4&lBOUNTY    &6&lREWARDS"
 		if {_b1} > 0:
-			set line 9 of loop-player's fastboard to "&c1. %{killname::%{_u1}%}% &7%{_b1}%k  &6%bRewardText({_b1})%"
+			set line 9 of loop-player's fastboard to "&c1. %{killname::%{_u1}%}% &7%{_b1}%k  &6%bCacheName({_b1})%"
 		else:
 			set line 9 of loop-player's fastboard to "&7No murderers yet"
 		if {_b2} > 0:
-			set line 10 of loop-player's fastboard to "&c2. %{killname::%{_u2}%}% &7%{_b2}%k  &6%bRewardText({_b2})%"
+			set line 10 of loop-player's fastboard to "&c2. %{killname::%{_u2}%}% &7%{_b2}%k  &6%bCacheName({_b2})%"
 		else:
 			set line 10 of loop-player's fastboard to "&8Stay safe out there"
 		set line 11 of loop-player's fastboard to "&7  "
@@ -344,7 +579,7 @@ function giveRelic(p: player, key: text):
 	set {_i} to {relic::%{_key}%::icon}
 	set name of {_i} to "%{relic::%{_key}%::name}%"
 	set lore of {_i} to "&7Right-click to channel its power.", "&7Grants &f%{relic::%{_key}%::effect}% &7for 1 minute.", "&8Cooldown: 30 minutes", "&8Bound to you. Kept on death." and "&8NAMI-RELIC:%{_key}%"
-	give {_i} to {_p}
+	npGive({_p}, {_i})
 
 on right click:
 	if player's tool is set:
@@ -389,19 +624,22 @@ command /syncrelic:
 	trigger:
 		set {_d} to gpDay()
 		set {_uuid} to player's uuid
-		if {task::done::%{_d}%::1::%{_uuid}%} is set:
-			if {task::done::%{_d}%::2::%{_uuid}%} is set:
-				if {task::wonrelic::%{_d}%::%{_uuid}%} is not set:
-					set {_rk} to getDailyRelic({_d})
-					giveRelic(player, {_rk})
-					set {task::wonrelic::%{_d}%::%{_uuid}%} to true
-					send "&5[NAMI] Relic synced and granted!" to player
-				else:
-					send "&cYou already received the relic for today." to player
+		# relic requires ALL SIX tasks (this used to check only tasks 1-2)
+		set {_all} to true
+		loop 6 times:
+			if {tasks::%{_d}%::%loop-value%::name} is set:
+				if {task::done::%{_d}%::%loop-value%::%{_uuid}%} is not set:
+					set {_all} to false
+		if {_all} is true:
+			if {task::wonrelic::%{_d}%::%{_uuid}%} is not set:
+				set {_rk} to getDailyRelic({_d})
+				giveRelic(player, {_rk})
+				set {task::wonrelic::%{_d}%::%{_uuid}%} to true
+				send "&5[NAMI] Relic synced and granted!" to player
 			else:
-				send "&cYou have not completed both tasks yet." to player
+				send "&cYou already received the relic for today." to player
 		else:
-			send "&cYou have not completed both tasks yet." to player
+			send "&cYou have not completed all six tasks yet." to player
 
 # Admin/testing: wipe a player's own daily progress so they can re-run
 # tasks, quests, and bounty from scratch. Defaults to the executor.
@@ -412,11 +650,10 @@ command /resetme [<offline player>]:
 		set {_t} to arg-1 ? player
 		set {_u} to "%{_t}'s uuid%"
 		set {_d} to gpDay()
-		# daily tasks + relic for today
-		delete {task::prog::%{_d}%::1::%{_u}%}
-		delete {task::prog::%{_d}%::2::%{_u}%}
-		delete {task::done::%{_d}%::1::%{_u}%}
-		delete {task::done::%{_d}%::2::%{_u}%}
+		# daily tasks + relic for today (all six)
+		loop 6 times:
+			delete {task::prog::%{_d}%::%loop-value%::%{_u}%}
+			delete {task::done::%{_d}%::%loop-value%::%{_u}%}
 		delete {task::wonrelic::%{_d}%::%{_u}%}
 		# bounty
 		delete {kills::%{_u}%}
@@ -454,9 +691,91 @@ command /completetasks [<offline player>]:
 		set {_d} to gpDay()
 		set {_u} to "%{_t}'s uuid%"
 		# push both tasks to their goal, then run the completion path
-		loop 2 times:
+		loop 6 times:
 			if {tasks::%{_d}%::%loop-value%::name} is set:
 				if {task::done::%{_d}%::%loop-value%::%{_u}%} is not set:
 					set {task::prog::%{_d}%::%loop-value%::%{_u}%} to ({tasks::%{_d}%::%loop-value%::amount} - 1)
 					tAdd({_t}, loop-value)
 		send "&aCompleted today's daily tasks for %{_t}%." to executor
+
+# Toggle the sidebar on or off. Remembered per player across relogs.
+command /sidebar [<text>]:
+	aliases: /board
+	trigger:
+		if {sidebaroff::%player's uuid%} is set:
+			delete {sidebaroff::%player's uuid%}
+			toggle player's fastboard on
+			send "&aSidebar turned on." to player
+		else:
+			set {sidebaroff::%player's uuid%} to true
+			toggle player's fastboard off
+			send "&eSidebar turned off. Use &6/sidebar &eto bring it back." to player
+
+# Full view of all six of today's tasks with progress.
+command /dailytask:
+	aliases: /dailytasks, /tasks
+	trigger:
+		set {_d} to gpDay()
+		set {_id} to "%player's uuid%"
+		send "&6&lDAILY TASKS &7- Day %{_d}%" to player
+		set {_done} to 0
+		loop 6 times:
+			set {_n} to loop-value
+			if {tasks::%{_d}%::%{_n}%::name} is set:
+				if {task::done::%{_d}%::%{_n}%::%{_id}%} is set:
+					add 1 to {_done}
+					send "&a✔ &f%{tasks::%{_d}%::%{_n}%::name}% &7(%tDesc({_d}, {_n})%) - complete" to player
+				else:
+					set {_p} to {task::prog::%{_d}%::%{_n}%::%{_id}%} ? 0
+					send "&c✘ &f%tDesc({_d}, {_n})% &7(%{_p}%/%{tasks::%{_d}%::%{_n}%::amount}%) &8- %{tasks::%{_d}%::%{_n}%::name}%, pays %{tasks::%{_d}%::%{_n}%::reward}%" to player
+		set {_rk} to getDailyRelic({_d})
+		if {task::wonrelic::%{_d}%::%{_id}%} is set:
+			send "&5Relic claimed: %{relic::%{_rk}%::name}%" to player
+		else:
+			send "&7Finish all 6 to earn %{relic::%{_rk}%::name}%&7. (%{_done}%/6)" to player
+
+# Reward stash: holds anything that could not fit in your inventory.
+# Take-only, you cannot store items here.
+command /reward:
+	aliases: /rewards
+	trigger:
+		if {rewardbox::%player's uuid%::*} is not set:
+			send "&7Your reward stash is empty." to player
+			stop
+		set {_gui} to chest inventory with 6 rows named "&6&lNAMI REWARDS"
+		set {_s} to 0
+		# Remember which stash entry sits in which GUI slot, so taking an
+		# item deletes exactly that entry (item comparison is unreliable).
+		delete {rewardmap::%player's uuid%::*}
+		loop {rewardbox::%player's uuid%::*}:
+			if {_s} <= 53:
+				set slot {_s} of {_gui} to loop-value
+				set {rewardmap::%player's uuid%::%{_s}%} to loop-index
+				add 1 to {_s}
+		open {_gui} to player
+
+on inventory click:
+	if "%name of event-inventory%" contains "NAMI REWARDS":
+		cancel event
+		# only takes from the stash itself, not clicks in the player's own inventory
+		if clicked inventory is player's inventory:
+			stop
+		if event-item is not set:
+			stop
+		set {_slot} to index of event-slot
+		set {_idx} to {rewardmap::%player's uuid%::%{_slot}%}
+		if {_idx} is not set:
+			stop
+		set {_i} to {rewardbox::%player's uuid%::%{_idx}%}
+		if {_i} is not set:
+			stop
+		if player can't hold {_i}:
+			send "&cMake room in your inventory first." to player
+			stop
+		# delete the exact stash entry BEFORE giving, so a double-fired
+		# click event can never pay out twice
+		delete {rewardbox::%player's uuid%::%{_idx}%}
+		delete {rewardmap::%player's uuid%::%{_slot}%}
+		give {_i} to player
+		play sound "entity.item.pickup" with volume 1 to player
+		close player's inventory
