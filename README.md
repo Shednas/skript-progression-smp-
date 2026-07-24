@@ -3,9 +3,8 @@
 A time-gated Minecraft SMP event, written in Skript. Gear, mining, and
 enchanting unlock one day at a time, from wooden tools on Day 1 to
 netherite on Day 7 and the End in Week 2. Around that spine sit daily
-tasks, a rotating quest board, a player kill-bounty, buff relics,
-day-scaled world rewards, per-player boss fights, and event-winner
-hearts.
+tasks, a quest board, a player kill-bounty, buff relics, day-scaled world
+rewards, per-player boss fights, event-winner hearts, and a casino.
 
 ## About the name
 
@@ -18,23 +17,29 @@ like, see "Renaming for your server" below.
 
 - **Day progression** — a server-wide day gates what players can craft,
   wear, use, and mine. Anything above the current day is blocked, with a
-  passive sweep as a backstop.
-- **Daily tasks** — two per day on the sidebar; finishing both grants
-  that day's relic.
-- **Quests** — a pool of 27 named quests, 9 active per player at once,
-  rotating as they're completed, with anti-exploit tracking.
+  passive sweep as a backstop. Day 8 opens the End, elytra, and the mace.
+- **Daily tasks** — six per day, two shown on the sidebar at a time.
+  Finishing all six grants that day's relic. Day 8 adds End-themed tasks,
+  including "obtain" tasks checked against your inventory rather than by
+  mining or killing.
+- **Quests** — 27 quest lines with three tiers each, 81 in total, shown
+  on a per-player daily-shuffled board with one reroll per day.
 - **Kill bounty** — killing players marks you with a growing bounty;
-  whoever takes you down claims the reward.
+  whoever takes you down claims a reward that scales with both their kill
+  count and the current day.
 - **Relics** — right-click items granting a one-minute buff on a
   30-minute cooldown, bound to the player.
-- **Bosses** — each player gets their own day-scaled boss with themed
-  minions, special attacks, and loot only the owner can claim. Two
-  variants per day, and Day 7 splits by dimension (Overworld, Nether,
-  End). Kill it and you're done for the day; die and it returns once
-  after two hours; die again and it's gone until tomorrow.
-- **World rewards** — a buried block or chest spawns periodically, its
-  loot scaled to the current day.
-- **Bonus hearts** — event winners gain a heart; each death removes one.
+- **Bosses** — each player gets their own day-scaled boss after two hours
+  of their own online time, with themed minions, telegraphed special
+  attacks, and per-day loot. Day 8 sends the real Wither into the
+  overworld, and beating it grants a permanent heart.
+- **Hearts** — event winners gain bonus hearts, lost one per death.
+  Permanent hearts from the Day 8 Wither are never lost.
+- **Casino** — a Father Fortune NPC opening a hub of eight games:
+  Coinflip, Dice Duel, Slots, Wheel of Fortune, High-Low, Rock Paper
+  Shears, Sevens, and Blackjack. Stakes are real items and you win
+  multiples of whatever you staked. Three free spins a day, a winners
+  leaderboard, and server-wide broadcasts on big hits.
 
 ## Requirements
 
@@ -51,19 +56,41 @@ like, see "Renaming for your server" below.
 3. Start the server, or run `/sk reload scripts` if it's already up.
 4. Grant `progression.admin` to your staff for the admin commands.
 
+Reload order matters if you reload files individually, because later
+scripts call functions defined in earlier ones:
+
+```
+progression  ->  boards  ->  events  ->  hearts  ->  bosses  ->  casino
+```
+
+Skript keeps the last working version of a script when a reload fails, so
+always read the console line after a reload. "Successfully reloaded" means
+your changes are live; an error means the server is still running the old
+file. The casino carries a build stamp in its House Rules item for exactly
+this reason.
+
 ## Commands
 
 See [COMMANDS.md](COMMANDS.md).
+
+## Reference sheets
+
+- [BossList.xlsx](BossList.xlsx) — every boss variant, HP, armour,
+  minions, special attacks, and per-day loot.
+- [CasinoOdds.xlsx](CasinoOdds.xlsx) — how each game resolves, the shared
+  bonus ladder, and the free spin prize table.
 
 ## Configuration
 
 Tasks, quests, boss rosters, and loot tables are plain variable
 assignments at the top of their scripts, so you can retune amounts,
-rewards, and names without touching any logic. The event schedule is set
-by the `every 3 hours` triggers in `events.sk` and `bosses.sk`.
+rewards, and names without touching any logic.
 
-A full boss reference (every variant, HP, minions, special attacks, and
-per-day loot) is in [BossList.xlsx](BossList.xlsx).
+The casino's generosity is controlled by one function, `casRollMult` at
+the top of `casino.sk`. It rolls 1-1000 and maps the result to a payout
+multiplier, so widening or narrowing those thresholds retunes every game
+at once. `CasinoOdds.xlsx` mirrors those numbers with live formulas, so
+you can preview the effect before editing the script.
 
 ## Renaming for your server
 

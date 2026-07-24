@@ -233,6 +233,43 @@ on load:
 	set {tasks::7::6::amount} to 64
 	set {tasks::7::6::reward} to 32 magma cream
 
+	# Day 8 (Week 2): the End opens. "obtain" tasks are checked against the
+	# player's inventory, because an elytra out of an item frame and a
+	# bottled dragon's breath fire neither a break nor a death event.
+	set {tasks::8::1::name} to "Breath of the Dragon"
+	set {tasks::8::1::type} to "obtain"
+	set {tasks::8::1::target} to "dragon's breath"
+	set {tasks::8::1::item} to dragon breath
+	set {tasks::8::1::amount} to 2
+	set {tasks::8::1::reward} to 16 ender pearls
+	set {tasks::8::2::name} to "End Quarry"
+	set {tasks::8::2::type} to "mine"
+	set {tasks::8::2::target} to "end stone"
+	set {tasks::8::2::amount} to 128
+	set {tasks::8::2::reward} to 64 of end stone bricks
+	set {tasks::8::3::name} to "Shulker Hunt"
+	set {tasks::8::3::type} to "kill"
+	set {tasks::8::3::target} to "shulker"
+	set {tasks::8::3::amount} to 6
+	set {tasks::8::3::reward} to 2 of shulker box
+	set {tasks::8::4::name} to "Wings of the Void"
+	set {tasks::8::4::type} to "obtain"
+	set {tasks::8::4::target} to "an elytra"
+	set {tasks::8::4::item} to elytra
+	set {tasks::8::4::amount} to 1
+	set {tasks::8::4::reward} to 64 firework rockets
+	set {tasks::8::5::name} to "Trophy of the Ender"
+	set {tasks::8::5::type} to "obtain"
+	set {tasks::8::5::target} to "a dragon head"
+	set {tasks::8::5::item} to dragon head
+	set {tasks::8::5::amount} to 1
+	set {tasks::8::5::reward} to 4 end crystals
+	set {tasks::8::6::name} to "Chorus Harvest"
+	set {tasks::8::6::type} to "mine"
+	set {tasks::8::6::target} to "chorus"
+	set {tasks::8::6::amount} to 64
+	set {tasks::8::6::reward} to 32 popped chorus fruit
+
 # Plain action text for a task ("Mine copper ore", "Kill skeletons"), so
 # players never have to guess what a flavour name means.
 function tDesc(d: integer, n: integer) :: text:
@@ -242,6 +279,8 @@ function tDesc(d: integer, n: integer) :: text:
 		return "Mine %{_tg}%"
 	if {_ty} is "harvest":
 		return "Harvest %{_tg}%"
+	if {_ty} is "obtain":
+		return "Obtain %{_tg}%"
 	if {_tg} is "witch":
 		return "Kill witches"
 	return "Kill %{_tg}%s"
@@ -288,6 +327,25 @@ function tAdd(p: player, n: integer):
 			set {task::wonrelic::%{_d}%::%{_uuid}%} to true
 			play sound "block.beacon.activate" with volume 1 to {_p}
 			send "&5[NAMI] All six tasks complete! The %{relic::%{_rk}%::name}% &5is now yours!" to {_p}
+
+# Obtain tasks are satisfied by holding the item, however it was acquired.
+# Kept in its own function so the nested loops stay unambiguous.
+function tObtainCheck(p: player):
+	set {_d} to gpDay()
+	set {_uuid} to {_p}'s uuid
+	loop 6 times:
+		set {_n} to loop-value
+		if {tasks::%{_d}%::%{_n}%::type} is "obtain":
+			if {task::done::%{_d}%::%{_n}%::%{_uuid}%} is not set:
+				set {_goal} to {tasks::%{_d}%::%{_n}%::amount}
+				if {_p} has {_goal} of {tasks::%{_d}%::%{_n}%::item}:
+					set {_pre} to {_goal} - 1
+					set {task::prog::%{_d}%::%{_n}%::%{_uuid}%} to {_pre}
+					tAdd({_p}, {_n})
+
+every 3 seconds:
+	loop all players:
+		tObtainCheck(loop-player)
 
 on break:
 	if {taskplaced::%location of event-block%} is set:
