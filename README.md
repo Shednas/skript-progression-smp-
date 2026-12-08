@@ -1,6 +1,6 @@
 # NAMI Finale SMP
 
-A time-gated Minecraft SMP event, written in Skript. Gear, mining, and
+A Day based Minecraft SMP event, written in Skript. Gear, mining, and
 enchanting unlock one day at a time, from wooden tools on Day 1 to
 netherite on Day 7 and the End in Week 2. Around that spine sit daily
 tasks, a quest board, a player kill-bounty, buff relics, day-scaled world
